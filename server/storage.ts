@@ -485,7 +485,6 @@ ${googlePhotosMigration}`,
   ) STRICT;
   INSERT OR IGNORE INTO end_word_phrases (id) VALUES (1);`,
   // Cornelius portable : le tailscaled que Cornelius a lui-même relié au compte.
-  // Cornelius portable : le tailscaled que Cornelius a lui-même relié au compte.
   // (Reprise telle quelle de la beta pour garder la même numérotation des migrations.)
   `CREATE TABLE IF NOT EXISTS portable_ownership (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -911,6 +910,31 @@ export class SessionPreferences {
   setReplyClose(enabled: boolean): void {
     this.db
       .prepare('UPDATE reply_close_preferences SET enabled = ? WHERE id = 1')
+      .run(Number(enabled));
+  }
+  /** Fermeture quand la personne clôt l’échange (« merci », « c’est tout »). */
+  getEndWord(): boolean {
+    return (
+      this.db.prepare('SELECT enabled FROM end_word_preferences WHERE id = 1').get()?.enabled === 1
+    );
+  }
+  getEndPhrases(): string[] {
+    const raw = this.db.prepare('SELECT phrases FROM end_word_phrases WHERE id = 1').get()?.phrases;
+    try {
+      const list = JSON.parse(String(raw ?? '[]'));
+      return Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  setEndPhrases(phrases: string[]): void {
+    this.db
+      .prepare('UPDATE end_word_phrases SET phrases = ? WHERE id = 1')
+      .run(JSON.stringify(phrases));
+  }
+  setEndWord(enabled: boolean): void {
+    this.db
+      .prepare('UPDATE end_word_preferences SET enabled = ? WHERE id = 1')
       .run(Number(enabled));
   }
   /** Mode voix : la caméra reconnaît la personne qui a dit « Cornelius ». */
