@@ -509,6 +509,20 @@ export const api = {
     }),
   forgetTrustedDevices: () =>
     request<{ ok: boolean }>('/api/admin/trusted-devices', { method: 'DELETE' }),
+  // Reconnaissance du locuteur.
+  enrollVoice: (id: string) =>
+    post<{ ok: boolean }>(`/api/admin/profiles/${encodeURIComponent(id)}/voice`, {}),
+  cancelVoiceEnrollment: () =>
+    request<{ ok: boolean }>('/api/admin/voice-enrollment', { method: 'DELETE' }),
+  forgetVoice: (id: string) =>
+    request<{ ok: boolean }>(`/api/admin/profiles/${encodeURIComponent(id)}/voice`, {
+      method: 'DELETE',
+    }),
+  setVoiceThreshold: (threshold: number, margin: number) =>
+    request<{ ok: boolean }>('/api/admin/voice-recognition', {
+      method: 'PUT',
+      body: JSON.stringify({ threshold, margin }),
+    }),
   forgetFace: (id: string) =>
     request<{ ok: boolean }>(`/api/admin/profiles/${encodeURIComponent(id)}/face`, {
       method: 'DELETE',
