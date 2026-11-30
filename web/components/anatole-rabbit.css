@@ -1,170 +1,24 @@
 /* Anatole : le lapin bélier holographique au cœur de l'orbe (version perso). */
 .anatole-rabbit {
-  --anatole-color: #7ff5e0;
-  --speak: 0;
-  --listen: 0;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(var(--orb-size) * 0.62);
+  width: calc(var(--orb-size) * 1.45);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  color: var(--anatole-color);
-  opacity: 0.55;
   z-index: 2;
   transition:
     opacity 0.8s ease,
     width 0.6s ease;
 }
-.anatole-rabbit svg {
+.anatole-rabbit canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
 }
 
-.anatole-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.anatole-thin {
-  stroke-width: 1.1;
-  opacity: 0.8;
-}
-.anatole-faint {
-  stroke-width: 1;
-  opacity: 0.45;
-}
-.anatole-eye {
-  fill: currentColor;
-  opacity: 0.85;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.anatole-spark {
-  fill: #fff;
-  opacity: 0.9;
-}
-.anatole-lid {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: 0;
-}
-.anatole-nose {
-  fill: currentColor;
-  opacity: 0.9;
-}
-.anatole-scan {
-  opacity: 0.5;
-  animation: anatole-scan 5s linear infinite;
-}
-
-/* Oreilles tombantes : pivot en haut, près de la tête. */
-.anatole-ear {
-  transform-box: view-box;
-  transition: transform 0.12s linear;
-}
-.anatole-ear-left {
-  transform-origin: 74px 70px;
-  transform: rotate(calc(var(--speak) * 9deg));
-}
-.anatole-ear-right {
-  transform-origin: 126px 70px;
-  transform: rotate(calc(var(--speak) * -9deg));
-}
-.anatole-figure {
-  transform-box: view-box;
-  transform-origin: 100px 110px;
-  animation: anatole-breathe 6s ease-in-out infinite;
-}
-
-/* Veille : il somnole, yeux mi-clos. */
-.anatole-rabbit[data-presence='sleeping'][data-voice-phase='idle'] {
-  opacity: 0.28;
-}
-.anatole-rabbit[data-presence='sleeping'][data-voice-phase='idle'] .anatole-eye {
-  transform: scaleY(0.15);
-}
-.anatole-rabbit[data-presence='sleeping'][data-voice-phase='idle'] .anatole-spark {
-  opacity: 0;
-}
-.anatole-rabbit[data-presence='sleeping'][data-voice-phase='idle'] .anatole-lid {
-  opacity: 0.9;
-}
-
-/* Quelqu'un est là : il cligne des yeux de temps en temps. */
-.anatole-rabbit:not([data-presence='sleeping']) .anatole-eye {
-  animation: anatole-blink 5.5s ease-in-out infinite;
-}
-
-/* Il écoute : plus lumineux, la truffe frémit avec la voix entendue. */
-.anatole-rabbit[data-voice-phase='listening'] {
-  opacity: calc(0.75 + var(--listen) * 0.25);
-}
-.anatole-rabbit[data-voice-phase='listening'] .anatole-nose {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(calc(1 + var(--listen) * 0.35));
-}
-
-/* Il parle : pleine lumière, oreilles qui balancent, bouche qui s'anime. */
-.anatole-rabbit[data-voice-phase='speaking'] {
-  opacity: calc(0.85 + var(--speak) * 0.15);
-}
-.anatole-rabbit[data-voice-phase='speaking'] .anatole-mouth {
-  transform-box: fill-box;
-  transform-origin: top center;
-  transform: scaleY(calc(1 + var(--speak) * 0.8));
-}
-
-/* Il réfléchit (recherche, action) : balayage plus rapide. */
-.anatole-rabbit[data-voice-phase='thinking'] .anatole-scan,
-.anatole-rabbit[data-voice-phase='working'] .anatole-scan {
-  animation-duration: 1.6s;
-}
-
-/* Hors conversation : discret, pour ne pas voler la vedette à l'écran de veille. */
+/* Écran de veille : Anatole s'efface comme l'orbe d'origine. */
 .mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .anatole-rabbit {
   opacity: 0;
-}
-
-@keyframes anatole-scan {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(260px);
-  }
-}
-@keyframes anatole-breathe {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-1.5px) scale(1.012);
-  }
-}
-@keyframes anatole-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anatole-figure,
-  .anatole-scan,
-  .anatole-eye {
-    animation: none !important;
-  }
 }
