@@ -75,6 +75,27 @@ export function registerHomeAssistant(
     }
   };
   app.get('/api/admin/home-assistant', admin, async () => home.view());
+  // Version perso « Anatole » : quelques valeurs de la maison pour l'affichage autour de l'orbe.
+  // Lecture seule, réservée comme les autres routes /api aux appareils autorisés (miroir).
+  app.get('/api/anatole/hud', async () => {
+    const view = home.view();
+    const states = new Map(view.entities.map((entity) => [entity.id, entity.state]));
+    const read = (...ids: string[]) => {
+      for (const id of ids) {
+        const value = Number(states.get(id));
+        if (states.has(id) && Number.isFinite(value)) return value;
+      }
+      return null;
+    };
+    return {
+      connected: view.connected,
+      place: 'Castagniers',
+      outdoor: read('sensor.eric_temperature_exterieure', 'sensor.temperature_exterieure'),
+      solar: read('sensor.solaire_puissance_totale'),
+      battery: read('sensor.batteries_zendure_niveau_moyen', 'sensor.batteries_zendure_niveau'),
+      home: read('sensor.maison_consommation', 'sensor.eric_consommation_temps_reel'),
+    };
+  });
   app.put('/api/admin/home-assistant', admin, async (request, reply) => {
     if (!connection(request.body))
       return reply.code(400).send({ error: 'Adresse ou jeton invalide.' });

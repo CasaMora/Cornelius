@@ -1,0 +1,65 @@
+/* Affichage « Jarvis » autour de l'orbe d'Anatole (version perso). */
+.anatole-hud {
+  --hud-unit: clamp(10px, 1.6vh, 18px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;
+  color: #9fd8ff;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: var(--hud-unit);
+  transition: opacity 0.8s ease;
+}
+.anatole-hud-top,
+.anatole-hud-bottom {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.anatole-hud-top {
+  top: 6%;
+}
+.anatole-hud-bottom {
+  bottom: 9%;
+  align-items: flex-end;
+}
+.anatole-hud-clock {
+  font-size: calc(var(--hud-unit) * 4.2);
+  color: #e6f6ff;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 18px #2aa8ff;
+  line-height: 1;
+}
+.anatole-hud-label {
+  color: #5a7fae;
+  font-size: 0.85em;
+  margin-top: 0.4em;
+}
+.anatole-hud-value {
+  color: #d8f0ff;
+  font-size: 1.35em;
+  text-shadow: 0 0 10px rgba(42, 168, 255, 0.5);
+}
+.anatole-hud-low {
+  color: #ffb36b;
+  text-shadow: 0 0 10px rgba(255, 140, 60, 0.6);
+}
+.anatole-hud-right {
+  text-align: right;
+}
+.anatole-hud-center {
+  text-align: center;
+}
+.anatole-hud-place {
+  margin-top: 0.6em;
+}
+
+/* Écran de veille : l'affichage s'efface avec l'orbe. */
+.mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .anatole-hud {
+  opacity: 0;
+}

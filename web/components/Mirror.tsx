@@ -6,6 +6,7 @@ import type { MirrorConnection } from '../useMirror';
 import { BrowserCamera } from '../camera/BrowserCamera';
 import { Orb } from './Orb';
 import { AnatoleRabbit } from './AnatoleRabbit';
+import { AnatoleHud } from './AnatoleHud';
 import { AmbientModules } from './AmbientModules';
 import { CardIconView } from './card-icons';
 import { rowKind } from './fit';
@@ -430,6 +431,7 @@ export function Mirror({ connection }: { connection: MirrorConnection }) {
         recognitionKey={recognizedId}
         webSearchActive={fresh && state?.webSearchActive === true}
       />
+      <AnatoleHud now={now} />
       <AnatoleRabbit
         readAudio={readAudio}
         phase={phase}

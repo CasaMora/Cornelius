@@ -18,6 +18,25 @@
   height: 100%;
 }
 
+.anatole-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84%;
+  text-align: center;
+  font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  font-size: clamp(14px, 2.6vh, 28px);
+  color: #cfeaff;
+  text-shadow: 0 0 14px #3ab0ff;
+}
+
+/* Le nom d'Anatole remplace le logo « cornelius / » en haut à droite. */
+.mirror-wordmark {
+  display: none !important;
+}
+
 /* Écran de veille : Anatole s'efface comme l'orbe d'origine. */
 .mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .anatole-rabbit {
   opacity: 0;

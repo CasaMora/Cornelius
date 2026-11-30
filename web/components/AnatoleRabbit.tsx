@@ -385,6 +385,7 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       aria-hidden="true"
     >
       <canvas ref={canvasRef} />
+      <div className="anatole-name">ANATOLE</div>
     </div>
   );
 });
