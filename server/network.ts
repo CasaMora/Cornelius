@@ -27,7 +27,10 @@ export function isPrivateAddress(address: string | undefined): boolean {
       a === 10 ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) ||
-      (a === 169 && b === 254)
+      (a === 169 && b === 254) ||
+      // Version perso « Anatole » : le réseau privé Tailscale (100.64.0.0/10), pour joindre
+      // le miroir depuis l'extérieur à travers Tailscale, jamais depuis Internet en direct.
+      (a === 100 && b >= 64 && b <= 127)
     );
   }
   if (isIP(ip) === 6) {
