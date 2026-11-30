@@ -5,6 +5,7 @@ import type { DisplayCard, SessionPhase, VoiceActivity } from '../../shared/type
 import type { MirrorConnection } from '../useMirror';
 import { BrowserCamera } from '../camera/BrowserCamera';
 import { Orb } from './Orb';
+import { AnatoleRabbit } from './AnatoleRabbit';
 import { AmbientModules } from './AmbientModules';
 import { CardIconView } from './card-icons';
 import { rowKind } from './fit';
@@ -428,6 +429,13 @@ export function Mirror({ connection }: { connection: MirrorConnection }) {
         presence={!present && !voiceOnlyActive ? 'sleeping' : recognizedId ? 'recognized' : 'aware'}
         recognitionKey={recognizedId}
         webSearchActive={fresh && state?.webSearchActive === true}
+      />
+      <AnatoleRabbit
+        readAudio={readAudio}
+        phase={phase}
+        activity={fresh && !satelliteName ? state?.voice : null}
+        now={now}
+        presence={!present && !voiceOnlyActive ? 'sleeping' : recognizedId ? 'recognized' : 'aware'}
       />
       {/* Une ligne au plus, sous l’orbe ; l’invite d’activation, quand elle est là, passe avant. */}
       {voiceLabel && !activationShown && (
