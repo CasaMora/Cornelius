@@ -20,8 +20,14 @@ const number = (value: number | null, digits = 0) =>
     ? '—'
     : value.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export const AnatoleHud = memo(function AnatoleHud({ now }: { now: number }) {
+export const AnatoleHud = memo(function AnatoleHud(_props: { now?: number }) {
   const [hud, setHud] = useState<Hud | null>(null);
+  // Horloge propre : l'heure de Cornelius n'avance qu'à chaque événement du miroir.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 5_000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -41,7 +47,7 @@ export const AnatoleHud = memo(function AnatoleHud({ now }: { now: number }) {
     };
   }, []);
 
-  const date = new Date(now || Date.now());
+  const date = new Date(clock);
   const time = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const day = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const low = hud?.battery !== null && hud?.battery !== undefined && hud.battery < 20;
