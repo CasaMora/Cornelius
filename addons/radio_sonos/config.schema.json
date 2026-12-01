@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["webhookUrl", "pays"],
+  "properties": {
+    "webhookUrl": {
+      "title": "Webhook Home Assistant",
+      "description": "Adresse du webhook local de l’automatisation « Anatole → radio demandée à la voix sur les Sonos ».",
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^https?://[^\\s?#@]+/api/webhook/[A-Za-z0-9_-]+$",
+      "examples": ["http://192.168.1.43:8123/api/webhook/anatole-radio-…"]
+    },
+    "pays": {
+      "title": "Pays cherché d’abord",
+      "description": "Code à deux lettres : les postes de ce pays passent en premier.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "examples": ["FR"]
+    }
+  }
+}

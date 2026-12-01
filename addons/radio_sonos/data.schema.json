@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "demande", "nom", "piece", "codec"],
+  "properties": {
+    "kind": { "enum": ["joue", "pret"] },
+    "demande": { "type": ["string", "null"], "maxLength": 200 },
+    "nom": { "type": ["string", "null"], "maxLength": 120 },
+    "piece": { "type": ["string", "null"], "maxLength": 20 },
+    "codec": { "type": ["string", "null"], "maxLength": 20 }
+  }
+}
