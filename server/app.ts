@@ -95,6 +95,7 @@ import { MAIL_PASSWORD_SECRET } from '../shared/mail.js';
 import { HomeAssistant } from './home-assistant.js';
 import { HomeAssistantRepository } from './home-assistant-store.js';
 import { registerHomeAssistant } from './home-assistant-api.js';
+import { registerAnatoleAnnounce } from './anatole-announce.js';
 import { AgentRepository } from './agents-store.js';
 import { HermesClient } from './hermes-client.js';
 import { Agents } from './agents.js';
@@ -958,6 +959,13 @@ export async function createApp(
   });
 
   registerHomeAssistant(app, homeAssistant, requireAdmin, () => controller.homeAssistantChanged());
+  // Version perso « Anatole » : annonces vocales envoyées par Home Assistant (MQTT).
+  registerAnatoleAnnounce(app, {
+    openaiKey: () => openaiKey() || undefined,
+    conversationActive: () =>
+      ['connecting', 'ready', 'closing'].includes(controller.snapshot().state.session.phase),
+    log: (level, event, details) => logs.write(level, 'local', event, details),
+  });
   satelliteGestures.register(app, requireAdmin);
   registerAgents(app, agents, requireAdmin);
   registerScreensaver(app, screensaver, controller, requireAdmin, googlePhotos);

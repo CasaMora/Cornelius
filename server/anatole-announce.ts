@@ -1,0 +1,170 @@
+/**
+ * Version perso « Anatole » : annonces vocales déclenchées par Home Assistant.
+ *
+ * Home Assistant publie un message sur le sujet MQTT `anatole/annonce` (texte brut, ou JSON
+ * `{"message": "...", "source": "..."}`). Anatole le dit avec sa voix (OpenAI TTS, voix Cedar)
+ * sur le haut-parleur de l'ordinateur (pw-play, donc le Jabra par défaut), et le miroir anime
+ * l'orbe en lisant `GET /api/anatole/annonce`.
+ *
+ * - Une annonce à la fois, dans l'ordre d'arrivée (file de 5 au plus).
+ * - Pendant une conversation, l'annonce attend jusqu'à 30 s qu'elle se termine, puis est
+ *   abandonnée : Anatole ne coupe jamais la parole.
+ * - Les heures calmes et le choix des événements se règlent dans les automatisations.
+ */
+import { spawn } from 'node:child_process';
+import { writeFile, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import mqtt from 'mqtt';
+
+export const ANNOUNCE_TOPIC = 'anatole/annonce';
+const MAX_LENGTH = 300;
+const MAX_QUEUE = 5;
+const CONVERSATION_WAIT_MS = 30_000;
+
+interface AnnounceDeps {
+  openaiKey: () => string | undefined;
+  /** Vrai tant qu'une conversation est ouverte ou en train de s'ouvrir. */
+  conversationActive: () => boolean;
+  log: (level: 'info' | 'warn' | 'error', event: string, details?: Record<string, unknown>) => void;
+}
+
+interface AnnounceState {
+  speaking: boolean;
+  text: string;
+  source: string;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function parseAnnouncement(raw: string): { text: string; source: string } | null {
+  let text = raw.trim();
+  let source = 'home-assistant';
+  if (text.startsWith('{')) {
+    try {
+      const value = JSON.parse(text) as { message?: unknown; source?: unknown };
+      text = typeof value.message === 'string' ? value.message.trim() : '';
+      if (typeof value.source === 'string' && value.source.trim())
+        source = value.source.trim().slice(0, 40);
+    } catch {
+      return null;
+    }
+  }
+  if (!text) return null;
+  return { text: text.slice(0, MAX_LENGTH), source };
+}
+
+export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps) {
+  const state: AnnounceState = { speaking: false, text: '', source: '' };
+  const queue: Array<{ text: string; source: string }> = [];
+  let running = false;
+
+  async function speak(text: string): Promise<void> {
+    const key = deps.openaiKey();
+    if (!key) throw new Error('clé OpenAI absente');
+    const response = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini-tts',
+        voice: 'cedar',
+        input: text,
+        instructions:
+          'Tu es Anatole, l’assistant de la maison. Parle en français, d’un ton chaleureux et posé, un peu complice.',
+        response_format: 'wav',
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) throw new Error(`synthèse vocale : HTTP ${response.status}`);
+    const file = join(tmpdir(), `anatole-annonce-${Date.now()}.wav`);
+    await writeFile(file, Buffer.from(await response.arrayBuffer()));
+    try {
+      state.speaking = true;
+      await new Promise<void>((resolve, reject) => {
+        const player = spawn('pw-play', [file], { stdio: 'ignore' });
+        const timer = setTimeout(() => player.kill('SIGTERM'), 60_000);
+        player.on('error', (error) => {
+          clearTimeout(timer);
+          reject(error);
+        });
+        player.on('close', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    } finally {
+      state.speaking = false;
+      await unlink(file).catch(() => undefined);
+    }
+  }
+
+  async function drain() {
+    if (running) return;
+    running = true;
+    try {
+      while (queue.length) {
+        const item = queue.shift()!;
+        const deadline = Date.now() + CONVERSATION_WAIT_MS;
+        while (deps.conversationActive() && Date.now() < deadline) await sleep(1_000);
+        if (deps.conversationActive()) {
+          deps.log('info', 'Annonce abandonnée (conversation en cours)', { source: item.source });
+          continue;
+        }
+        state.text = item.text;
+        state.source = item.source;
+        try {
+          await speak(item.text);
+          deps.log('info', 'Annonce d’Anatole', { source: item.source, length: item.text.length });
+        } catch (error) {
+          deps.log('error', 'Échec de l’annonce d’Anatole', {
+            source: item.source,
+            error: String(error),
+          });
+        }
+      }
+    } finally {
+      running = false;
+    }
+  }
+
+  function enqueue(raw: string) {
+    const item = parseAnnouncement(raw);
+    if (!item) return;
+    if (queue.length >= MAX_QUEUE) queue.shift();
+    queue.push(item);
+    void drain();
+  }
+
+  const url = process.env.ANATOLE_MQTT_URL;
+  if (url) {
+    const client = mqtt.connect(url, {
+      username: process.env.ANATOLE_MQTT_USER,
+      password: process.env.ANATOLE_MQTT_PASSWORD,
+      clientId: `anatole-${Math.random().toString(16).slice(2, 10)}`,
+      reconnectPeriod: 10_000,
+    });
+    client.on('connect', () => {
+      client.subscribe(ANNOUNCE_TOPIC, { qos: 1 });
+      deps.log('info', 'Annonces Anatole : MQTT connecté', { topic: ANNOUNCE_TOPIC });
+    });
+    client.on('error', (error) =>
+      deps.log('warn', 'Annonces Anatole : erreur MQTT', { error: error.message }),
+    );
+    client.on('message', (topic, payload) => {
+      if (topic === ANNOUNCE_TOPIC) enqueue(payload.toString('utf8'));
+    });
+    app.addHook('onClose', async () => {
+      await client.endAsync().catch(() => undefined);
+    });
+  } else {
+    deps.log('warn', 'Annonces Anatole : ANATOLE_MQTT_URL absent, annonces désactivées');
+  }
+
+  // Lu par le miroir pour animer l'orbe et afficher le texte pendant l'annonce.
+  app.get('/api/anatole/annonce', async () => ({
+    speaking: state.speaking,
+    text: state.speaking ? state.text : '',
+    source: state.speaking ? state.source : '',
+  }));
+}

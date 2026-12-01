@@ -41,3 +41,18 @@
 .mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .anatole-rabbit {
   opacity: 0;
 }
+
+/* Texte d'une annonce envoyée par Home Assistant, sous le nom d'Anatole. */
+.anatole-subtitle {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 92%;
+  text-align: center;
+  font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;
+  font-size: clamp(13px, 2vh, 22px);
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  color: #b98cff;
+  text-shadow: 0 0 10px rgba(150, 90, 255, 0.6);
+}

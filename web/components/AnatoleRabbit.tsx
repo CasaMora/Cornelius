@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { SessionPhase, VoiceActivity } from '../../shared/types';
 import mesh from './anatole-mesh.json';
 import './anatole-rabbit.css';
@@ -96,8 +96,31 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
     phase === 'ready' && activity && (!activity.endsAt || activity.endsAt > now)
       ? activity.phase
       : 'idle';
-  const live = useRef({ voicePhase, presence, readAudio });
-  live.current = { voicePhase, presence, readAudio };
+  // Annonces envoyées par Home Assistant (version perso) : l'orbe parle pendant l'annonce.
+  const [announce, setAnnounce] = useState({ speaking: false, text: '' });
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const response = await fetch('/api/anatole/annonce', { cache: 'no-store' });
+        if (response.ok && alive) {
+          const value = (await response.json()) as { speaking: boolean; text: string };
+          setAnnounce((previous) =>
+            previous.speaking === value.speaking && previous.text === value.text ? previous : value,
+          );
+        }
+      } catch {
+        // Serveur indisponible : pas d'annonce affichée.
+      }
+    };
+    const timer = setInterval(poll, 700);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+  const live = useRef({ voicePhase, presence, readAudio, announcing: announce.speaking });
+  live.current = { voicePhase, presence, readAudio, announcing: announce.speaking };
 
   useEffect(() => {
     const cv = canvasRef.current;
@@ -128,7 +151,8 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       if (document.hidden || stamp - last < (reduced.matches ? 250 : 33)) return;
       last = stamp;
       const t = (stamp - t0) / 1000;
-      const { voicePhase: vp, presence: pr, readAudio: audio } = live.current;
+      const { voicePhase: phaseNow, presence: pr, readAudio: audio, announcing } = live.current;
+      const vp = announcing ? 'speaking' : phaseNow;
       const ease = (k: keyof typeof amount, on: boolean) =>
         (amount[k] += ((on ? 1 : 0) - amount[k]) * 0.08);
       ease('listen', vp === 'listening' || vp === 'thinking');
@@ -386,6 +410,7 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
     >
       <canvas ref={canvasRef} />
       <div className="anatole-name">ANATOLE</div>
+      {announce.speaking && <div className="anatole-subtitle">{announce.text}</div>}
     </div>
   );
 });
