@@ -60,25 +60,40 @@ export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps
   const queue: Array<{ text: string; source: string }> = [];
   let running = false;
 
-  async function speak(text: string): Promise<void> {
+  /** Synthèse OpenAI ; une seconde tentative si la première dépasse le délai ou échoue côté serveur. */
+  async function synthesize(text: string): Promise<Buffer> {
     const key = deps.openaiKey();
     if (!key) throw new Error('clé OpenAI absente');
-    const response = await fetch('https://api.openai.com/v1/audio/speech', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini-tts',
-        voice: 'cedar',
-        input: text,
-        instructions:
-          'Tu es Anatole, l’assistant de la maison. Parle en français, d’un ton chaleureux et posé, un peu complice.',
-        response_format: 'wav',
-      }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!response.ok) throw new Error(`synthèse vocale : HTTP ${response.status}`);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch('https://api.openai.com/v1/audio/speech', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini-tts',
+            voice: 'cedar',
+            input: text,
+            instructions:
+              'Tu es Anatole, l’assistant de la maison. Parle en français, d’un ton chaleureux et posé, un peu complice.',
+            response_format: 'wav',
+          }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (response.ok) return Buffer.from(await response.arrayBuffer());
+        if (response.status < 500 || attempt >= 2)
+          throw new Error(`synthèse vocale : HTTP ${response.status}`);
+      } catch (error) {
+        const retryable = error instanceof Error && /timeout|abort|fetch failed/i.test(String(error));
+        if (!retryable || attempt >= 2) throw error;
+      }
+      deps.log('warn', 'Annonce d’Anatole : synthèse lente, nouvel essai', { attempt });
+    }
+  }
+
+  async function speak(text: string): Promise<void> {
+    const audio = await synthesize(text);
     const file = join(tmpdir(), `anatole-annonce-${Date.now()}.wav`);
-    await writeFile(file, Buffer.from(await response.arrayBuffer()));
+    await writeFile(file, audio);
     try {
       state.speaking = true;
       await new Promise<void>((resolve, reject) => {
