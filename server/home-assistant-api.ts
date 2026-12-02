@@ -89,7 +89,7 @@ export function registerHomeAssistant(
     };
     return {
       connected: view.connected,
-      place: 'Castagniers',
+      place: process.env.ANATOLE_PLACE?.trim() || 'Maison',
       outdoor: read('sensor.eric_temperature_exterieure', 'sensor.temperature_exterieure'),
       solar: read('sensor.solaire_puissance_totale'),
       battery: read('sensor.batteries_zendure_niveau_moyen', 'sensor.batteries_zendure_niveau'),

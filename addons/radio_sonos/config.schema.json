@@ -10,7 +10,7 @@
       "type": "string",
       "maxLength": 300,
       "pattern": "^https?://[^\\s?#@]+/api/webhook/[A-Za-z0-9_-]+$",
-      "examples": ["http://192.168.1.43:8123/api/webhook/anatole-radio-…"]
+      "examples": ["http://homeassistant.local:8123/api/webhook/anatole-radio-…"]
     },
     "pays": {
       "title": "Pays cherché d’abord",

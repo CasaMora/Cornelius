@@ -62,7 +62,7 @@ export const AnatoleHud = memo(function AnatoleHud(_props: { now?: number }) {
         <div className="anatole-hud-right">
           <div className="anatole-hud-label">Extérieur</div>
           <div className="anatole-hud-value">{number(hud?.outdoor ?? null, 1)} °C</div>
-          <div className="anatole-hud-label anatole-hud-place">{hud?.place ?? 'Castagniers'}</div>
+          <div className="anatole-hud-label anatole-hud-place">{hud?.place ?? 'Maison'}</div>
         </div>
       </div>
       <div className="anatole-hud-bottom">
