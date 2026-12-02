@@ -56,3 +56,15 @@
   color: #b98cff;
   text-shadow: 0 0 10px rgba(150, 90, 255, 0.6);
 }
+
+/*
+ * L'orbe d'origine (scène WebGL) est dessinée sous le lapin et transparaissait quand elle
+ * s'illumine (écoute, parole). La scène lit sa taille sur .mirror-orb-anchor : réduite à
+ * 2 px, l'orbe et son halo deviennent invisibles, mais les lueurs autour des cartes restent.
+ */
+.mirror-orb-anchor {
+  width: 2px !important;
+}
+.orb-fallback {
+  display: none;
+}
