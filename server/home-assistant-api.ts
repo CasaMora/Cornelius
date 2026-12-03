@@ -24,7 +24,7 @@ const selection = compile<{ selected: string[]; revision: number }>({
   properties: {
     selected: {
       type: 'array',
-      maxItems: 100,
+      maxItems: 120,
       uniqueItems: true,
       items: { type: 'string', pattern: HOME_ASSISTANT_ENTITY_PATTERN, maxLength: 255 },
     },
@@ -108,7 +108,7 @@ export function registerHomeAssistant(
   });
   app.put('/api/admin/home-assistant/selection', admin, async (request, reply) => {
     if (!selection(request.body))
-      return reply.code(400).send({ error: 'Sélection invalide (100 appareils maximum).' });
+      return reply.code(400).send({ error: 'Sélection invalide (120 appareils maximum).' });
     const input = request.body;
     return guarded(reply, () => {
       const view = home.select(input);

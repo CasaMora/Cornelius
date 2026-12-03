@@ -814,7 +814,7 @@ test('capteurs : lecture seule, échéance et durée calculées par le serveur, 
   assert.equal(f.fake.calls.length, 0);
 });
 
-test('import Assist : règles d’exposition par défaut de Home Assistant et plafond de 100 entités', async (t) => {
+test('import Assist : règles d’exposition par défaut de Home Assistant et plafond de 120 entités (Anatole)', async (t) => {
   const f = await fixture(t);
   const sensor = (id: string, deviceClass: string | null) =>
     ({
@@ -855,7 +855,7 @@ test('import Assist : règles d’exposition par défaut de Home Assistant et pl
     ]),
   );
 
-  // Un grand catalogue : au plus 100 entités, les expositions explicites d’abord.
+  // Un grand catalogue : au plus 120 entités, les expositions explicites d’abord.
   for (let index = 0; index < 120; index++) {
     const state = haState('switch.prise_' + index);
     f.fake.states.set(state.entity_id, state);
@@ -864,11 +864,11 @@ test('import Assist : règles d’exposition par défaut de Home Assistant et pl
   }
   await until(() => f.home.view().entities.length === 134);
   result = await f.home.assistSelection();
-  assert.equal(result.selected.length, 100);
+  assert.equal(result.selected.length, 120);
   assert.equal(result.selected[0], 'light.salon');
-  assert.match(result.warning ?? '', /seules les 100 premières/);
+  assert.match(result.warning ?? '', /seules les 120 premières/);
   f.select(result.selected);
-  assert.equal(f.home.view().selected.length, 100);
+  assert.equal(f.home.view().selected.length, 120);
 });
 
 test('réservé aux personnes reconnues : outils masqués, appels refusés et réglage conservé', async (t) => {

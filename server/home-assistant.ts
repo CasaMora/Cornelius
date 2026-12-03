@@ -79,7 +79,7 @@ const defaultExposedClasses: Record<string, Set<string>> = {
     'volatile_organic_compounds',
   ]),
 };
-const maxSelection = 100;
+const maxSelection = 120; // Anatole : 120 au lieu de 100
 /** Heure murale « HH:MM » dans le fuseau du foyer ; un formateur par fuseau suffit. */
 const localTimes = new Map<string, Intl.DateTimeFormat>();
 function localTime(at: number, timeZone: string): string {

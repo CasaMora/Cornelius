@@ -570,7 +570,7 @@ export function HomeAssistantSettings({
           <SaveBar
             label="Sélection des appareils"
             count={changes}
-            error={selected.length > 100 ? 'Sélectionnez au maximum 100 appareils.' : null}
+            error={selected.length > 120 ? 'Sélectionnez au maximum 120 appareils.' : null}
             onSave={() =>
               void run(
                 'Sélection enregistrée.',
