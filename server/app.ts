@@ -979,8 +979,10 @@ export async function createApp(
 
   registerHomeAssistant(app, homeAssistant, requireAdmin, () => controller.homeAssistantChanged());
   // Version perso « Anatole » : annonces vocales envoyées par Home Assistant (MQTT).
+  const anatoleHomeAssistant = new HomeAssistantRepository(db);
   registerAnatoleAnnounce(app, {
     openaiKey: () => openaiKey() || undefined,
+    homeAssistant: () => anatoleHomeAssistant.get(),
     conversationActive: () =>
       ['connecting', 'ready', 'closing'].includes(controller.snapshot().state.session.phase),
     log: (level, event, details) => logs.write(level, 'local', event, details),

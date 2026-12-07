@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { SessionPhase, VoiceActivity } from '../../shared/types';
 import mesh from './anatole-mesh.json';
 import './anatole-rabbit.css';
@@ -98,15 +99,27 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       : 'idle';
   // Annonces envoyées par Home Assistant (version perso) : l'orbe parle pendant l'annonce.
   const [announce, setAnnounce] = useState({ speaking: false, text: '' });
+  // Visiteur (sonnette) : caméra en direct affichée à côté de l'orbe pendant quelques secondes.
+  const [visitor, setVisitor] = useState<{ title: string; until: number } | null>(null);
+  const [frame, setFrame] = useState(0);
   useEffect(() => {
     let alive = true;
     const poll = async () => {
       try {
         const response = await fetch('/api/anatole/annonce', { cache: 'no-store' });
         if (response.ok && alive) {
-          const value = (await response.json()) as { speaking: boolean; text: string };
+          const value = (await response.json()) as {
+            speaking: boolean;
+            text: string;
+            visitor?: { title: string; until: number } | null;
+          };
+          const next = { speaking: value.speaking, text: value.text };
           setAnnounce((previous) =>
-            previous.speaking === value.speaking && previous.text === value.text ? previous : value,
+            previous.speaking === next.speaking && previous.text === next.text ? previous : next,
+          );
+          const seen = value.visitor ?? null;
+          setVisitor((previous) =>
+            previous?.until === seen?.until && previous?.title === seen?.title ? previous : seen,
           );
         }
       } catch {
@@ -119,6 +132,12 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       clearInterval(timer);
     };
   }, []);
+  // Rafraîchit l'image du visiteur chaque seconde tant qu'elle est affichée.
+  useEffect(() => {
+    if (!visitor) return;
+    const timer = setInterval(() => setFrame((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [visitor]);
   const live = useRef({ voicePhase, presence, readAudio, announcing: announce.speaking });
   live.current = { voicePhase, presence, readAudio, announcing: announce.speaking };
 
@@ -162,7 +181,8 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       const S = amount.speak;
       const out = audio?.().output ?? 0;
       voice += (Math.min(1, Math.max(0, (Number.isFinite(out) ? out : 0) * 3)) - voice) * 0.4;
-      const synthetic = (0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) * (0.6 + 0.4 * Math.sin(t * 23));
+      const synthetic =
+        (0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) * (0.6 + 0.4 * Math.sin(t * 23));
       const talk = S * (voice > 0.03 ? voice : synthetic * 0.6);
       const thinking = vp === 'thinking' ? 1 : 0;
 
@@ -188,7 +208,9 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
         cx.strokeStyle = 'rgba(150,90,255,.18)';
         cx.lineWidth = 1.2 * DPR;
         cx.beginPath();
-        tr.pts.forEach((p, i) => (i ? cx.lineTo(p[0] * W, p[1] * H) : cx.moveTo(p[0] * W, p[1] * H)));
+        tr.pts.forEach((p, i) =>
+          i ? cx.lineTo(p[0] * W, p[1] * H) : cx.moveTo(p[0] * W, p[1] * H),
+        );
         cx.stroke();
         const f = (t * tr.sp * (1 + S * 2 + L) + tr.ph) % 1.6;
         if (f < 1) {
@@ -209,7 +231,8 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       }
 
       // Halo et anneaux.
-      const pulse = 1 + 0.03 * Math.sin(t * 1.6) + 0.08 * L * (0.5 + 0.5 * Math.sin(t * 5)) + 0.12 * talk;
+      const pulse =
+        1 + 0.03 * Math.sin(t * 1.6) + 0.08 * L * (0.5 + 0.5 * Math.sin(t * 5)) + 0.12 * talk;
       const hg = cx.createRadialGradient(ox, oy, OR * 0.2, ox, oy, OR * 1.5 * pulse);
       hg.addColorStop(0, `rgba(30,120,255,${0.22 + 0.15 * S})`);
       hg.addColorStop(0.6, 'rgba(20,70,200,.08)');
@@ -230,7 +253,14 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       };
       ring(OR * pulse, 2, 0.55 + 0.3 * L, [], 0, '90,190,255');
       ring(OR * 1.08, 1.2, 0.4, [2, 10], t * 0.2 * (1 + thinking * 3), '120,200,255');
-      ring(OR * 1.17, 3, 0.35 + 0.3 * L, [40, 18, 6, 18], -t * 0.35 * (1 + L * 2 + thinking * 2), '170,110,255');
+      ring(
+        OR * 1.17,
+        3,
+        0.35 + 0.3 * L,
+        [40, 18, 6, 18],
+        -t * 0.35 * (1 + L * 2 + thinking * 2),
+        '170,110,255',
+      );
       ring(OR * 1.26, 1, 0.25, [1, 5], t * 0.08, '120,200,255');
       cx.save();
       cx.translate(ox, oy);
@@ -256,7 +286,9 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
           const amp =
             (S * talk * 22 + L * 4) *
             DPR *
-            (Math.sin(a * 7 + t * 9) * 0.5 + Math.sin(a * 13 - t * 14) * 0.35 + Math.sin(a * 3 + t * 3) * 0.3);
+            (Math.sin(a * 7 + t * 9) * 0.5 +
+              Math.sin(a * 13 - t * 14) * 0.35 +
+              Math.sin(a * 3 + t * 3) * 0.3);
           const r = OR * 1.03 + amp;
           if (i) cx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
           else cx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
@@ -411,6 +443,14 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       <canvas ref={canvasRef} />
       <div className="anatole-name">ANATOLE</div>
       {announce.speaking && <div className="anatole-subtitle">{announce.text}</div>}
+      {visitor &&
+        createPortal(
+          <div className="anatole-visitor">
+            <div className="anatole-visitor-title">{visitor.title || 'Quelqu’un sonne'}</div>
+            <img src={`/api/anatole/visiteur.jpg?i=${visitor.until}-${frame}`} alt="" />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 });

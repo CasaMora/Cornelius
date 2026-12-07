@@ -10,6 +10,12 @@
  * - Pendant une conversation, l'annonce attend jusqu'à 30 s qu'elle se termine, puis est
  *   abandonnée : Anatole ne coupe jamais la parole.
  * - Les heures calmes et le choix des événements se règlent dans les automatisations.
+ *
+ * Visiteur à l'écran : le JSON peut aussi porter `"camera": "camera.portail"` (et `"titre"`,
+ * `"duree"` en secondes, 45 par défaut, 120 au plus). Le miroir affiche alors l'image en direct de
+ * cette caméra pendant la durée, même si la voix attend la fin d'une conversation. L'image est lue
+ * par le serveur chez Home Assistant (`/api/camera_proxy`) avec la connexion de Cornelius, et
+ * servie au miroir seulement pendant la fenêtre d'affichage.
  */
 import { spawn } from 'node:child_process';
 import { writeFile, unlink } from 'node:fs/promises';
@@ -25,6 +31,8 @@ const CONVERSATION_WAIT_MS = 30_000;
 
 interface AnnounceDeps {
   openaiKey: () => string | undefined;
+  /** Connexion Home Assistant de Cornelius : sert à lire l'image d'une caméra (sonnette). */
+  homeAssistant: () => { url: string; token: string; enabled: boolean };
   /** Vrai tant qu'une conversation est ouverte ou en train de s'ouvrir. */
   conversationActive: () => boolean;
   log: (level: 'info' | 'warn' | 'error', event: string, details?: Record<string, unknown>) => void;
@@ -38,25 +46,56 @@ interface AnnounceState {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function parseAnnouncement(raw: string): { text: string; source: string } | null {
+export interface Visitor {
+  camera: string;
+  title: string;
+  seconds: number;
+}
+
+const VISITOR_DEFAULT_S = 45;
+const VISITOR_MAX_S = 120;
+
+export function parseAnnouncement(
+  raw: string,
+): { text: string; source: string; visitor: Visitor | null } | null {
   let text = raw.trim();
   let source = 'home-assistant';
+  let visitor: Visitor | null = null;
   if (text.startsWith('{')) {
     try {
-      const value = JSON.parse(text) as { message?: unknown; source?: unknown };
+      const value = JSON.parse(text) as {
+        message?: unknown;
+        source?: unknown;
+        camera?: unknown;
+        titre?: unknown;
+        duree?: unknown;
+      };
       text = typeof value.message === 'string' ? value.message.trim() : '';
       if (typeof value.source === 'string' && value.source.trim())
         source = value.source.trim().slice(0, 40);
+      if (typeof value.camera === 'string' && /^camera\.[a-z0-9_]{1,80}$/.test(value.camera)) {
+        const asked = Number(value.duree);
+        visitor = {
+          camera: value.camera,
+          title: typeof value.titre === 'string' ? value.titre.trim().slice(0, 60) : '',
+          seconds: Number.isFinite(asked)
+            ? Math.min(VISITOR_MAX_S, Math.max(10, Math.round(asked)))
+            : VISITOR_DEFAULT_S,
+        };
+      }
     } catch {
       return null;
     }
   }
   if (!text) return null;
-  return { text: text.slice(0, MAX_LENGTH), source };
+  return { text: text.slice(0, MAX_LENGTH), source, visitor };
 }
 
 export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps) {
   const state: AnnounceState = { speaking: false, text: '', source: '' };
+  // Caméra à montrer sur le miroir (sonnette) et fin de la fenêtre d'affichage.
+  let visitor: (Visitor & { until: number }) | null = null;
+  const visitorActive = () => (visitor && visitor.until > Date.now() ? visitor : null);
   const queue: Array<{ text: string; source: string }> = [];
   let running = false;
 
@@ -83,7 +122,8 @@ export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps
         if (response.status < 500 || attempt >= 2)
           throw new Error(`synthèse vocale : HTTP ${response.status}`);
       } catch (error) {
-        const retryable = error instanceof Error && /timeout|abort|fetch failed/i.test(String(error));
+        const retryable =
+          error instanceof Error && /timeout|abort|fetch failed/i.test(String(error));
         if (!retryable || attempt >= 2) throw error;
       }
       deps.log('warn', 'Annonce d’Anatole : synthèse lente, nouvel essai', { attempt });
@@ -146,8 +186,15 @@ export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps
   function enqueue(raw: string) {
     const item = parseAnnouncement(raw);
     if (!item) return;
+    if (item.visitor) {
+      visitor = { ...item.visitor, until: Date.now() + item.visitor.seconds * 1000 };
+      deps.log('info', 'Visiteur affiché sur le miroir', {
+        camera: item.visitor.camera,
+        seconds: item.visitor.seconds,
+      });
+    }
     if (queue.length >= MAX_QUEUE) queue.shift();
-    queue.push(item);
+    queue.push({ text: item.text, source: item.source });
     void drain();
   }
 
@@ -177,9 +224,33 @@ export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps
   }
 
   // Lu par le miroir pour animer l'orbe et afficher le texte pendant l'annonce.
-  app.get('/api/anatole/annonce', async () => ({
-    speaking: state.speaking,
-    text: state.speaking ? state.text : '',
-    source: state.speaking ? state.source : '',
-  }));
+  app.get('/api/anatole/annonce', async () => {
+    const shown = visitorActive();
+    return {
+      speaking: state.speaking,
+      text: state.speaking ? state.text : '',
+      source: state.speaking ? state.source : '',
+      visitor: shown ? { title: shown.title, until: shown.until } : null,
+    };
+  });
+
+  // Image en direct de la caméra du visiteur, seulement pendant la fenêtre d'affichage.
+  app.get('/api/anatole/visiteur.jpg', async (_request, reply) => {
+    const shown = visitorActive();
+    const ha = deps.homeAssistant();
+    if (!shown || !ha.enabled || !ha.url || !ha.token)
+      return reply.code(404).send({ error: 'Aucun visiteur à afficher.' });
+    try {
+      const response = await fetch(
+        `${ha.url.replace(/\/+$/, '')}/api/camera_proxy/${shown.camera}`,
+        { headers: { Authorization: `Bearer ${ha.token}` }, signal: AbortSignal.timeout(8_000) },
+      );
+      if (!response.ok) return reply.code(502).send({ error: 'Caméra indisponible.' });
+      reply.header('Cache-Control', 'no-store');
+      reply.type(response.headers.get('content-type') ?? 'image/jpeg');
+      return reply.send(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      return reply.code(502).send({ error: 'Caméra indisponible.' });
+    }
+  });
 }

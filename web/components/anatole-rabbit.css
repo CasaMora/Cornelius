@@ -68,3 +68,43 @@
 .orb-fallback {
   display: none;
 }
+
+/* Visiteur (sonnette) : la caméra en direct, à droite de l'orbe, au-dessus de tout. */
+.anatole-visitor {
+  position: fixed;
+  right: 3vw;
+  top: 50%;
+  width: min(44vw, 900px);
+  transform: translateY(-50%);
+  z-index: 50;
+  padding: 1.2vh 1.2vh 1.4vh;
+  border-radius: 18px;
+  background: rgba(4, 8, 22, 0.88);
+  border: 1px solid rgba(120, 190, 255, 0.55);
+  box-shadow:
+    0 0 28px rgba(58, 176, 255, 0.35),
+    inset 0 0 18px rgba(150, 90, 255, 0.18);
+  animation: anatole-visitor-in 0.5s ease-out;
+}
+.anatole-visitor img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #02040b;
+}
+.anatole-visitor-title {
+  margin: 0.2vh 0.4vh 1vh;
+  font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;
+  font-size: clamp(16px, 2.6vh, 30px);
+  letter-spacing: 0.08em;
+  color: #cfeaff;
+  text-shadow: 0 0 12px #3ab0ff;
+}
+@keyframes anatole-visitor-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.96);
+  }
+}
