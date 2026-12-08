@@ -11,6 +11,7 @@ import { TriangleAlert } from 'lucide-react';
 import { mirrorBlocker, type MirrorBlockerId } from '../../shared/readiness';
 import type { DisplayCard, SessionPhase, VoiceActivity } from '../../shared/types';
 import type { MirrorConnection } from '../useMirror';
+import { useReloadOnNewBuild } from '../useReloadOnNewBuild';
 import { BrowserCamera } from '../camera/BrowserCamera';
 import { Orb } from './Orb';
 import { AnatoleRabbit } from './AnatoleRabbit';
@@ -271,6 +272,8 @@ function useCursorIdle() {
 
 export function Mirror({ connection }: { connection: MirrorConnection }) {
   const { state, fresh, now, interrupted, reconnect } = connection;
+  // Après une mise à jour, recharger la page pour afficher la nouvelle interface (hors conversation).
+  useReloadOnNewBuild(state?.session.phase, connection.event?.bootId);
   const preparation = useSyncExternalStore(subscribeAudioPreparation, audioPreparation);
   // Tant que la voix n’est pas prête, réessayer seul : si le navigateur autorise déjà le micro
   // et le son pour ce site, un rechargement de page n’exige pas de nouveau clic.
