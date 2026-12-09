@@ -1,3 +1,4 @@
+import { ANATOLE } from '../shared/anatole';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Role } from './api';
 const Admin = lazy(() =>
@@ -97,7 +98,7 @@ function ConnectedApp({
   const [busy, setBusy] = useState(false);
   // L’administration nomme sa rubrique elle-même ; le miroir garde un titre neutre.
   useEffect(() => {
-    if (role === 'kiosk') document.title = 'Cornelius';
+    if (role === 'kiosk') document.title = ANATOLE.name;
   }, [role]);
   useEffect(() => {
     if (connection.authenticationExpired) onAuthenticationExpired();
@@ -152,7 +153,7 @@ function MirrorLoading() {
 // Même fond que l’admin : pas de flash noir du miroir entre la connexion et l’affichage.
 function AdminLoading() {
   useEffect(() => {
-    document.title = 'Administration Cornelius';
+    document.title = `Administration ${ANATOLE.name}`;
   }, []);
   return (
     <main className="admin-shell admin-login dark" aria-busy="true">
@@ -182,7 +183,7 @@ function Login({
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    document.title = 'Connexion · Cornelius';
+    document.title = `Connexion · ${ANATOLE.name}`;
   }, []);
   async function submit(event: FormEvent) {
     event.preventDefault();

@@ -1,3 +1,4 @@
+import { ANATOLE, anatoleLabel } from '../../shared/anatole';
 import { VoiceEnrollment } from './admin/VoiceEnrollment';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -265,8 +266,8 @@ export function Admin({
 
   useEffect(() => {
     document.title = landing
-      ? 'Administration Cornelius'
-      : current.label + ' · Administration Cornelius';
+      ? `Administration ${ANATOLE.name}`
+      : `${current.label} · Administration ${ANATOLE.name}`;
   }, [landing, current.label]);
 
   useEffect(() => {
@@ -408,8 +409,8 @@ export function Admin({
           >
             <span className="admin-orb" aria-hidden="true" />
             <span>
-              <strong>Cornelius</strong>
-              <span className="admin-eyebrow">Administration</span>
+              <strong>{anatoleLabel}</strong>
+              <span className="admin-eyebrow">Administration · basé sur {ANATOLE.base}</span>
             </span>
           </a>
           {/* Téléphone : un sélecteur remplace la bande de rubriques. */}
@@ -497,7 +498,7 @@ export function Admin({
             <div className="admin-header-inner">
               {landing ? (
                 <div className="admin-heading">
-                  <p className="admin-eyebrow">Cornelius</p>
+                  <p className="admin-eyebrow">{anatoleLabel}</p>
                   <h1>Administration</h1>
                   <p>Récupération de l’état du miroir…</p>
                 </div>

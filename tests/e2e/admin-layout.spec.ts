@@ -40,7 +40,7 @@ test('les rubriques et l’en-tête restent utilisables sur ordinateur et mobile
   });
   await login(page);
   await expect(page.getByRole('heading', { name: 'Mise en route', exact: true })).toBeVisible();
-  await expect(page).toHaveTitle('Mise en route · Administration Cornelius');
+  await expect(page).toHaveTitle('Mise en route · Administration Anatole');
   await page.screenshot({ path: `${screenshots}/admin-redesign-desktop.png`, fullPage: true });
   // Les six groupes, dans l’ordre de la barre latérale.
   await expect(
@@ -75,7 +75,7 @@ test('les rubriques et l’en-tête restent utilisables sur ordinateur et mobile
       await open(page, section);
       const heading = page.getByRole('heading', { level: 1, name: section, exact: true });
       await expect(heading).toBeVisible();
-      await expect(page).toHaveTitle(`${section} · Administration Cornelius`);
+      await expect(page).toHaveTitle(`${section} · Administration Anatole`);
       await expect(page.locator('.admin-settings')).toBeVisible();
       if (section === 'Modules') {
         // Le focus passe au titre de la rubrique ouverte.
@@ -105,7 +105,7 @@ test('les rubriques et l’en-tête restent utilisables sur ordinateur et mobile
   await expect(mirror).toHaveText('Accéder au miroir →');
   await mirror.click();
   await expect(page.getByRole('main', { name: 'Miroir Cornelius' })).toBeVisible();
-  await expect(page).toHaveTitle('Cornelius');
+  await expect(page).toHaveTitle('Anatole');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
   const favicon = await page.request.get('/favicon.svg');
   expect(favicon.ok()).toBe(true);

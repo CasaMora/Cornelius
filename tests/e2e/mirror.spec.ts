@@ -469,7 +469,7 @@ test('les cartes et les personnes se lisent sans vocabulaire interne', async ({ 
       0.85,
     );
     // Le nom est un titre pour les lecteurs d’écran ; le logo visible ne se lit pas deux fois.
-    await expect(page.getByRole('heading', { level: 1, name: 'Cornelius' })).toHaveClass('sr-only');
+    await expect(page.getByRole('heading', { level: 1, name: 'Anatole' })).toHaveClass('sr-only');
     await expect(page.locator('.mirror-wordmark')).toHaveAttribute('aria-hidden', 'true');
   } finally {
     fixture.close();

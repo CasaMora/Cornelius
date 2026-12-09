@@ -1,3 +1,4 @@
+import { ANATOLE } from '../../shared/anatole';
 import {
   memo,
   useEffect,
@@ -404,7 +405,7 @@ export function Mirror({ connection }: { connection: MirrorConnection }) {
     >
       <div className="mirror-top">
         <header className="mirror-header">
-          <h1 className="sr-only">Cornelius</h1>
+          <h1 className="sr-only">{ANATOLE.name}</h1>
           <span className="mirror-wordmark" aria-hidden="true">
             cornelius<span> /</span>
           </span>

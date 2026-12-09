@@ -104,7 +104,7 @@ test('sans clé OpenAI, l’administration s’ouvre sur la mise en route', asyn
   await login(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Mise en route' })).toBeVisible();
   await expect(page).toHaveURL(/#start$/);
-  await expect(page).toHaveTitle('Mise en route · Administration Cornelius');
+  await expect(page).toHaveTitle('Mise en route · Administration Anatole');
   const steps = page.getByRole('list', { name: 'Étapes de la mise en route' });
   const key = steps.getByRole('listitem').filter({ hasText: 'Clé OpenAI' });
   // L’état est écrit en toutes lettres, pas seulement par une couleur.
