@@ -465,7 +465,9 @@ class SceneCaptioner:
 
     def _session_options(self, ort, provider):
         options = ort.SessionOptions()
-        options.intra_op_num_threads = self.threads or 2
+        # CORNELIUS_VISION_THREADS : fils de calcul sur CPU (2 par défaut). Anatole : 8 sur le
+        # GEEKOM GT1 Mega, 8,1 s → 5,9 s par description (12 fils : pas mieux).
+        options.intra_op_num_threads = self.threads or int(os.getenv("CORNELIUS_VISION_THREADS") or 2)
         options.inter_op_num_threads = 1
         if provider == "DmlExecutionProvider":
             # DirectML requires disabled memory patterns and sequential execution.
