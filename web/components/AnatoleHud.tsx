@@ -1,5 +1,4 @@
 import { memo, useEffect, useState } from 'react';
-import './anatole-hud.css';
 
 /**
  * Affichage « Jarvis » autour de l'orbe d'Anatole (version perso) : heure, date, température
@@ -18,7 +17,10 @@ interface Hud {
 const number = (value: number | null, digits = 0) =>
   value === null
     ? '—'
-    : value.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    : value.toLocaleString('fr-FR', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
 
 export const AnatoleHud = memo(function AnatoleHud(_props: { now?: number }) {
   const [hud, setHud] = useState<Hud | null>(null);

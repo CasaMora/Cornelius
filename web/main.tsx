@@ -3,6 +3,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
+// Styles d'Anatole, chargés ici plutôt que dans leurs composants : les tests (Node) importent
+// Mirror sans savoir lire un .css.
+import './components/anatole-rabbit.css';
+import './components/anatole-hud.css';
 
 window.addEventListener('error', (event) =>
   reportDiagnostic(

@@ -2,7 +2,6 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SessionPhase, VoiceActivity } from '../../shared/types';
 import mesh from './anatole-mesh.json';
-import './anatole-rabbit.css';
 
 /**
  * Anatole : le lapin bélier de la famille, en hologramme 3D au cœur de l'orbe.

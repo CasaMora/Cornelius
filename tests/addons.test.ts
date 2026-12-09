@@ -463,7 +463,12 @@ test('les outils exposés portent le préfixe du module et l’instanceRef requi
       // Un outil à la demande (ragator__ask) exige aussi sa question.
       assert.deepEqual(
         tool.parameters.required,
-        tool.name === 'ragator__ask' ? ['instanceRef', 'query'] : ['instanceRef'],
+        tool.name === 'ragator__ask'
+          ? ['instanceRef', 'query']
+          : // Module d'Anatole : le poste, la pièce et le genre sont demandés.
+            tool.name.startsWith('radio_sonos__')
+            ? ['instanceRef', 'query', 'piece', 'genre']
+            : ['instanceRef'],
       );
     }
     assert.deepEqual(f.runtime.parseTool('transit__read'), {
