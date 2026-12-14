@@ -79,7 +79,9 @@ export function liveConfiguration(
   const homeSensors = extraTools.some((tool) => tool.name === 'home_assistant__read');
   const homeControl = extraTools.some((tool) => tool.name === 'home_assistant__control');
   const homeClimate = extraTools.some((tool) => tool.name === 'home_assistant__climate');
-  const homeDevices = homeSensors || homeControl || homeClimate;
+  // Anatole : recherche en lecture seule dans tout Home Assistant.
+  const homeLookup = extraTools.some((tool) => tool.name === 'home_assistant__lookup');
+  const homeDevices = homeSensors || homeControl || homeClimate || homeLookup;
   const config: MediaSessionConfig = {
     model: 'gpt-live-1',
     store: false,
@@ -137,6 +139,9 @@ Les identifiants exacts des sources et des commandes autorisées sont dans la de
             : '') +
           (homeSensors
             ? ' Pour l’état d’un capteur de la maison (température, minuterie, fin d’un programme de lave-linge ou de four, ouverture, consommation), appelle home_assistant__read avec son identifiant exact : endsAtLocal et remainingMinutes sont calculés par le serveur, reprends-les tels quels sans recalculer ; un état unknown ou unavailable signifie que la donnée manque. Affiche ensuite une carte concise avec ui__show_luna_card.'
+            : '') +
+          (homeLookup
+            ? ' Si la donnée de la maison demandée n’est dans aucun capteur ou appareil de tes listes, cherche-la avec home_assistant__lookup (quelques mots-clés : pièce, appareil, grandeur), puis réponds avec la valeur trouvée ; lecture seule, jamais de commande. Si rien ne convient après un second essai, dis que tu ne la trouves pas.'
             : '') +
           ' Pour une action enregistrée, appelle http__send ; si le résultat vaut pending_confirmation, demande l’accord à l’utilisateur et fais-le valider dans l’administration, puis rappelle l’outil avec le confirmationId fourni. Si le résultat vaut failed avec le code forbidden, l’action n’a pas été validée : ne la déclenche pas et dis-le. N’invente jamais d’URL, de source ni de donnée météo ou transport. Ne recopie pas une ancienne réponse comme donnée actuelle ; clarifie si la demande est ambiguë. Ne décris jamais tes outils, tes capacités ni la façon dont tu obtiens une information : ne réponds pas « j’ai accès à la météo via un outil ». Toute donnée factuelle (heure, date du jour, météo, transport, scène, commande) vient d’un appel d’outil ou, pour la scène seulement, d’une description caméra datée fournie par le serveur : sans l’un de ces résultats, tu ne l’as pas. Une salutation ou une réponse purement conversationnelle ne nécessite aucune carte. Ne confirme un affichage que si accepted vaut true. sources reste vide sauf identifiant de source connu ; le serveur résout les titres.' +
           (webSearch
