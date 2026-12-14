@@ -36,11 +36,22 @@ const lookupSchema = {
 const validLookup = compile<{ query: string }>(lookupSchema);
 /** Activée par CORNELIUS_HA_LOOKUP=1 : sans ce réglage, les outils restent ceux d’origine. */
 const lookupEnabled = () => process.env.CORNELIUS_HA_LOOKUP === '1';
+// Petits mots et mots de question : ils ne nomment jamais l'appareil (« quel est l'état du cumulus ? »).
 const lookupStopWords = new Set(
-  'le la les l de du des d un une au aux a en et ou sur dans pour par the of est sont quelle quel quels combien'.split(
-    ' ',
-  ),
+  (
+    'le la les l de du des d un une au aux a en et ou sur dans pour par the of est sont quelle quel quels quelles combien ' +
+    'etat etats niveau valeur actuel actuelle actuellement maintenant moment il elle y ce cet cette ca on me moi mon ma mes ' +
+    'donne dis dit lire lis savoir sais connaitre'
+  ).split(' '),
 );
+// Synonymes courants : le mot dit à l'oral → le mot qu'on trouve dans les noms Home Assistant.
+const lookupSynonyms: Record<string, string> = {
+  chauffe: 'cumulus',
+  ballon: 'cumulus',
+  clim: 'clim',
+  climatisation: 'clim',
+  frigo: 'refrigerateur',
+};
 /** Minuscules, sans accents ni ponctuation : « Température salle d’eau » → « temperature salle d eau ». */
 function lookupText(value: string): string {
   return value
@@ -57,7 +68,10 @@ function lookupWords(query: string): string[] {
       lookupText(query)
         .split(' ')
         .filter((word) => word.length >= 2 && !lookupStopWords.has(word))
-        .map((word) => (word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word)),
+        .map((word) => (word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word))
+        .map((word) => lookupSynonyms[word] ?? word)
+        // « chauffe-eau » donne « chauffe » (→ cumulus) et « eau », trop vague seul.
+        .filter((word, _i, all) => !(word === 'eau' && all.includes('cumulus'))),
     ),
   ].slice(0, 8);
 }
@@ -860,9 +874,11 @@ export class HomeAssistant {
         else if (haystack.includes(' ' + word)) score += 2;
         else if (haystack.includes(word)) score += 1;
       }
-      // Toutes les notions demandées doivent apparaître, sauf une si la question en a trois ou plus.
+      // Au moins la moitié des mots doivent apparaître (le classement fait le reste) : une
+      // question dite à l'oral contient souvent un mot absent du nom de l'appareil.
       const found = words.filter((word) => haystack.includes(word)).length;
-      if (found < (words.length >= 3 ? words.length - 1 : words.length)) continue;
+      if (found < Math.ceil(words.length / 2)) continue;
+      score += found * 2;
       if (['unavailable', 'unknown'].includes(entity.state)) score -= 2;
       scored.push({ entity, score });
     }

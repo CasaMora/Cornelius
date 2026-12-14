@@ -89,3 +89,41 @@ test('recherche Home Assistant : désactivée par défaut, puis lecture seule ho
   // Rien n’est commandé : aucune requête de service n’est partie vers Home Assistant.
   assert.equal(fake.calls.length, 0);
 });
+
+test('recherche Home Assistant : questions dites à l’oral et synonymes', async (t) => {
+  const fake = await fakeHomeAssistant();
+  const db = openDatabase(':memory:');
+  const home = new HomeAssistant(new HomeAssistantRepository(db), createHttpClient());
+  const previous = process.env.CORNELIUS_HA_LOOKUP;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.CORNELIUS_HA_LOOKUP;
+    else process.env.CORNELIUS_HA_LOOKUP = previous;
+    home.dispose();
+    db.close();
+    await fake.close();
+  });
+  await home.configure({ url: fake.url, token: fake.token, revision: 0 });
+  for (const state of [
+    sensor('switch.cumulus_200_litres', 'on', { friendly_name: 'Cumulus 200 L' }),
+    sensor('sensor.cumulus_200_l_puissance', '2200', {
+      friendly_name: 'Cumulus 200 L puissance',
+      unit_of_measurement: 'W',
+    }),
+  ]) {
+    fake.states.set(state.entity_id, state);
+    fake.emit(state);
+  }
+  for (let i = 0; i < 100 && home.view().entities.length < 8; i++) await delay(20);
+  home.select({ selected: ['light.salon'], revision: home.view().revision });
+  home.setAccess({ enabled: true, revision: home.view().revision });
+  process.env.CORNELIUS_HA_LOOKUP = '1';
+  type Matches = { matches: { id: string }[] };
+  const ids = async (query: string) =>
+    (
+      (await home.run({ query }, new AbortController().signal, 'home_assistant__lookup'))
+        .result as Matches
+    ).matches.map((m) => m.id);
+  assert.ok((await ids('Quel est l’état du cumulus ?')).includes('switch.cumulus_200_litres'));
+  assert.ok((await ids('chauffe-eau')).includes('switch.cumulus_200_litres'));
+  assert.equal((await ids('puissance du cumulus maintenant'))[0], 'sensor.cumulus_200_l_puissance');
+});
