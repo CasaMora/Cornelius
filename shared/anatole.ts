@@ -6,9 +6,9 @@
  */
 export const ANATOLE = {
   name: 'Anatole',
-  version: '1.0',
+  version: '1.1',
   base: 'Cornelius 0.4.1',
 } as const;
 
-/** « Anatole 1.0 », pour l'administration et la page de présentation. */
+/** « Anatole 1.1 », pour l'administration et la page de présentation. */
 export const anatoleLabel = `${ANATOLE.name} ${ANATOLE.version}`;

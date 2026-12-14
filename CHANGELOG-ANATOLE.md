@@ -2,6 +2,21 @@
 
 Anatole est la version de [Cornelius](https://github.com/lfpoulain/Cornelius) de la maison d'Eric (branche `anatole`). Ce fichier ne liste que ce qu'Anatole ajoute ; les changements de Cornelius sont dans [CHANGELOG.md](CHANGELOG.md).
 
+## Anatole 1.1 · 2026-12-14
+
+Toujours basé sur Cornelius 0.4.1, avec des correctifs repris de la 0.5.0.
+
+**Ajouté**
+
+- **Anatole lit tout Home Assistant, en lecture seule.** Nouvel outil `home_assistant__lookup` (activé par `CORNELIUS_HA_LOOKUP=1`) : quand une donnée n'est pas dans sa liste d'appareils, Anatole la cherche par mots-clés dans tous les capteurs de Home Assistant (une sonde précise, un onduleur, une batterie…) et lit sa valeur, sans pouvoir rien commander. La recherche se fait dans la copie des états tenue à jour par le WebSocket : rien n'est envoyé au modèle à l'avance, et les questions habituelles ne sont pas ralenties.
+- **Questions dites à l'oral** dans cette recherche : les mots de question (« état », « niveau », « maintenant ») sont ignorés, la moitié des mots suffit, et quelques synonymes sont reconnus (« chauffe-eau » et « ballon » pour le cumulus, « climatisation » pour les clims).
+- **Vision locale** : nombre de fils de calcul réglable (`CORNELIUS_VISION_THREADS`).
+
+**Corrigé**
+
+- **Rechargement automatique de l'écran** (corrections de la relecture de #82) : l'écran attend aussi la fin d'une radio et d'un enregistrement de visage avant de se recharger, et se recharge aussi quand les services IA sont bloqués.
+- **Tests** : la branche Anatole repasse au vert.
+
 ## Anatole 1.0 · 2026-12-09
 
 Basé sur Cornelius 0.4.1, avec des correctifs repris de la 0.5.0.
