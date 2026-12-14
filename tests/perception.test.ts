@@ -725,3 +725,14 @@ test('voix : le locuteur du mot d’appel est transmis, un profil inventé devie
     ],
   );
 });
+
+test('miroir : l’enregistrement d’un visage en cours est diffusé avec l’état, puis retiré', (t) => {
+  const f = fixture(t);
+  f.controller.setFaceEnrollmentProjection(() => f.bridge.enrollingFace());
+  assert.equal(f.controller.snapshot().state.faceEnrollment, false);
+  const profile = f.profiles.create('Visage');
+  f.bridge.enroll(profile.id);
+  assert.equal(f.controller.snapshot().state.faceEnrollment, true);
+  f.bridge.cancelEnrollment();
+  assert.equal(f.controller.snapshot().state.faceEnrollment, false);
+});
