@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnergieData v1",
+  "description": "Relevé normalisé : puissances en watts, positives pour la charge des batteries et le tirage sur le réseau.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["soc", "capacityKwh", "reserve", "batteryW", "solarW", "houseW", "gridW", "missing"],
+  "properties": {
+    "soc": { "type": "number", "minimum": 0, "maximum": 100 },
+    "capacityKwh": { "type": ["number", "null"], "minimum": 0, "maximum": 10000 },
+    "reserve": { "type": "integer", "minimum": 0, "maximum": 50 },
+    "batteryW": { "type": ["number", "null"], "minimum": -1000000, "maximum": 1000000 },
+    "solarW": { "type": ["number", "null"], "minimum": -1000000, "maximum": 1000000 },
+    "houseW": { "type": ["number", "null"], "minimum": -1000000, "maximum": 1000000 },
+    "gridW": { "type": ["number", "null"], "minimum": -1000000, "maximum": 1000000 },
+    "missing": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "type": "string", "maxLength": 210 }
+    }
+  }
+}

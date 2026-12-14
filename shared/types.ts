@@ -168,6 +168,11 @@ export interface MirrorState {
   /** Ce qui joue sur le miroir (radio, podcast d’un module) ; absent des anciens serveurs. */
   player?: PlayerMirrorState | null;
   /**
+   * Anatole : affichage permanent du foyer même sans présence confirmée (caméra allumée
+   * seulement au mot d'appel). Absent : non.
+   */
+  ambientAlways?: boolean;
+  /**
    * Un visage est en cours d’enregistrement (la caméra du navigateur envoie ses images) ;
    * absent des anciens serveurs : non.
    */

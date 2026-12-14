@@ -194,6 +194,11 @@ export class SessionController {
   setPlayerProjection(project: () => MirrorState['player']): void {
     this.playerProjection = project;
   }
+  private ambientAlways = false;
+  /** Anatole : affichage permanent du foyer même sans présence confirmée. */
+  setAmbientAlways(value: boolean): void {
+    this.ambientAlways = value;
+  }
   private faceEnrollmentProjection: (() => boolean) | null = null;
   /** Un visage est en cours d’enregistrement : le miroir ne se recharge pas pendant ce temps. */
   setFaceEnrollmentProjection(project: () => boolean): void {
@@ -594,6 +599,7 @@ export class SessionController {
       imageGeneration: this.imageActivity ? { ...this.imageActivity } : null,
       diagnostic: this.diagnostic,
     };
+    if (this.ambientAlways) state.ambientAlways = true;
     state.ambientDisplays = this.ambientProjection?.(state) ?? [];
     const alarms = this.alarmsProjection?.(state);
     if (alarms) state.alarms = alarms;

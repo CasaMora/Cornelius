@@ -91,7 +91,10 @@ export function parseAnnouncement(
   return { text: text.slice(0, MAX_LENGTH), source, visitor };
 }
 
-export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps) {
+export function registerAnatoleAnnounce(
+  app: FastifyInstance,
+  deps: AnnounceDeps,
+): { enqueue(raw: string): void } {
   const state: AnnounceState = { speaking: false, text: '', source: '' };
   // Caméra à montrer sur le miroir (sonnette) et fin de la fenêtre d'affichage.
   let visitor: (Visitor & { until: number }) | null = null;
@@ -253,4 +256,7 @@ export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps
       return reply.code(502).send({ error: 'Caméra indisponible.' });
     }
   });
+
+  // Autres sources d'annonces d'Anatole (énergie) : même file, mêmes règles.
+  return { enqueue };
 }

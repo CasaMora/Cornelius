@@ -102,6 +102,8 @@ import { HomeAssistant } from './home-assistant.js';
 import { HomeAssistantRepository } from './home-assistant-store.js';
 import { registerHomeAssistant } from './home-assistant-api.js';
 import { registerAnatoleAnnounce } from './anatole-announce.js';
+import { startEnergieAnnouncements } from './anatole-energie.js';
+import type { EnergieConfig, EnergieData } from '../addons/energie/index.js';
 import { AgentRepository } from './agents-store.js';
 import { HermesClient } from './hermes-client.js';
 import { Agents } from './agents.js';
@@ -633,6 +635,8 @@ export async function createApp(
   );
   // Miroir et satellites entendent parfois le même « Cornelius » : le meilleur score l’emporte.
   controller.setFaceEnrollmentProjection(() => perception.enrollingFace());
+  // Anatole : tuiles du foyer affichées même sans présence (caméra seulement au mot d'appel).
+  controller.setAmbientAlways(process.env.CORNELIUS_AMBIENT_ALWAYS === '1');
   const wakeArbiter = new WakeArbiter(() => perception.wakeStreamCount());
   const satelliteStore = new SatelliteStore(db, now);
   const satellites = new SatelliteHub({
@@ -990,13 +994,36 @@ export async function createApp(
   registerHomeAssistant(app, homeAssistant, requireAdmin, () => controller.homeAssistantChanged());
   // Version perso « Anatole » : annonces vocales envoyées par Home Assistant (MQTT).
   const anatoleHomeAssistant = new HomeAssistantRepository(db);
-  registerAnatoleAnnounce(app, {
+  const anatoleAnnounce = registerAnatoleAnnounce(app, {
     openaiKey: () => openaiKey() || undefined,
     homeAssistant: () => anatoleHomeAssistant.get(),
     conversationActive: () =>
       ['connecting', 'ready', 'closing'].includes(controller.snapshot().state.session.phase),
     log: (level, event, details) => logs.write(level, 'local', event, details),
   });
+  // Version perso « Anatole » : annonces de l'énergie (module « energie », source du foyer).
+  if (config.databasePath !== ':memory:') {
+    const stopEnergie = startEnergieAnnouncements({
+      async read(signal) {
+        const instance = addonInstances
+          .instancesFor('energie', null)
+          .find((candidate) => candidate.enabled);
+        if (!instance) return null;
+        const outcome = await addonRuntime.read('energie', null, instance.ref, signal);
+        if (!outcome.ok || outcome.stale || !outcome.snapshot.data) return null;
+        return {
+          data: outcome.snapshot.data as EnergieData,
+          config: addonRuntime.editableConfig(instance) as EnergieConfig,
+        };
+      },
+      announce: (text) =>
+        anatoleAnnounce.enqueue(JSON.stringify({ message: text, source: 'energie' })),
+      log: (level, event, details) => logs.write(level, 'local', event, details),
+      timeZone,
+      memoryPath: join(dirname(config.databasePath), 'anatole-energie.json'),
+    });
+    app.addHook('onClose', async () => stopEnergie());
+  }
   satelliteGestures.register(app, requireAdmin);
   registerAgents(app, agents, requireAdmin);
   registerScreensaver(app, screensaver, controller, requireAdmin, googlePhotos);

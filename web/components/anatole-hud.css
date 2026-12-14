@@ -63,3 +63,46 @@
 .mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .anatole-hud {
   opacity: 0;
 }
+
+/*
+ * Informations permanentes des modules (jauge Énergie…) : en bas de l'écran, à la place de la
+ * ligne Solaire · Batteries · Maison du HUD, qui s'efface tant qu'une tuile est affichée (pas de
+ * doublon). La tuile masquée dans les réglages, la ligne d'origine revient.
+ */
+.mirror-page .mirror-ambient {
+  /* fixed : le conteneur parent est positionné en haut de l'écran. */
+  position: fixed;
+  top: auto;
+  bottom: 9vh;
+  left: 6vw;
+  right: 6vw;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4vw;
+  pointer-events: none;
+}
+.mirror-page .mirror-ambient .ambient-module {
+  flex: 0 1 44vw;
+  /* La tuile mesure son contenu en unités cqi : elle doit avoir une largeur propre. */
+  width: 44vw;
+  font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;
+  color: #9fd8ff;
+  opacity: 0.9;
+}
+.mirror-page .mirror-ambient .ambient-heading {
+  color: #5a7fae;
+  letter-spacing: 0.12em;
+}
+.mirror-page .mirror-ambient .ambient-value {
+  color: #e6f6ff;
+  text-shadow: 0 0 12px rgba(42, 168, 255, 0.55);
+}
+.mirror-page:has(.mirror-ambient .ambient-module) .anatole-hud-bottom {
+  display: none;
+}
+.mirror-page:is([data-screensaver='entering'], [data-screensaver='on']) .mirror-ambient {
+  opacity: 0;
+}

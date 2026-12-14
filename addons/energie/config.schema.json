@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnergieConfig v1",
+  "description": "Batteries, solaire et consommation lus dans Home Assistant, par les capteurs choisis ici. Lecture seule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "homeAssistantUrl",
+    "batteries",
+    "batteryPower",
+    "batteryPowerSign",
+    "solar",
+    "house",
+    "grid",
+    "reserve",
+    "morningTime",
+    "highLevel",
+    "morningAdvice",
+    "fullLevel",
+    "eveningTime",
+    "offPeakStart",
+    "quietStart",
+    "quietEnd",
+    "announcements"
+  ],
+  "properties": {
+    "homeAssistantUrl": {
+      "title": "Adresse de Home Assistant",
+      "description": "Adresse de Home Assistant vue depuis Cornelius, sans chemin.",
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "pattern": "^https?://[^/?#\\s]+/?$",
+      "examples": ["http://homeassistant.local:8123"]
+    },
+    "batteries": {
+      "title": "Batteries",
+      "description": "Capteur de charge (%) de chaque batterie, et sa capacité en kWh. Avec les capacités, la charge est une moyenne pondérée ; sans, une moyenne simple.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entity", "capacityKwh"],
+        "properties": {
+          "entity": {
+            "title": "Capteur de charge (%)",
+            "type": "string",
+            "pattern": "^sensor\\.[a-z0-9_]{1,200}$",
+            "examples": ["sensor.batterie_niveau"]
+          },
+          "capacityKwh": {
+            "title": "Capacité (kWh)",
+            "type": ["number", "null"],
+            "minimum": 0.1,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "batteryPower": {
+      "title": "Puissance des batteries",
+      "description": "Capteurs de puissance de charge ou de décharge (W ou kW), additionnés. Facultatif.",
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "pattern": "^sensor\\.[a-z0-9_]{1,200}$" }
+    },
+    "batteryPowerSign": {
+      "title": "Sens de la puissance des batteries",
+      "type": "string",
+      "oneOf": [
+        { "const": "charge", "title": "Positive quand elles se chargent" },
+        { "const": "discharge", "title": "Positive quand elles se déchargent" }
+      ]
+    },
+    "solar": {
+      "title": "Production solaire",
+      "description": "Capteurs de puissance solaire instantanée (W ou kW), additionnés. Facultatif.",
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "pattern": "^sensor\\.[a-z0-9_]{1,200}$" }
+    },
+    "house": {
+      "title": "Consommation de la maison",
+      "description": "Capteur de puissance consommée par la maison (W ou kW). Facultatif.",
+      "type": ["string", "null"],
+      "pattern": "^sensor\\.[a-z0-9_]{1,200}$"
+    },
+    "grid": {
+      "title": "Puissance réseau",
+      "description": "Capteur de puissance tirée du réseau (positive) ou injectée (négative). Facultatif.",
+      "type": ["string", "null"],
+      "pattern": "^sensor\\.[a-z0-9_]{1,200}$"
+    },
+    "reserve": {
+      "title": "Réserve des batteries (%)",
+      "description": "Charge en dessous de laquelle les batteries ne se déchargent plus.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "morningTime": {
+      "title": "Annonce du matin",
+      "description": "Heure du point du matin sur les batteries (HH:MM).",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "examples": ["09:00"]
+    },
+    "highLevel": {
+      "title": "Batteries bien chargées (%)",
+      "description": "À partir de cette charge, l’annonce du matin ajoute le conseil.",
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 100
+    },
+    "morningAdvice": {
+      "title": "Conseil du matin",
+      "description": "Ajouté à l’annonce du matin quand les batteries sont bien chargées.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "examples": ["tu peux lancer la piscine"]
+    },
+    "fullLevel": {
+      "title": "Batteries pleines (%)",
+      "description": "Annonce quand la charge atteint ce seuil, une fois par jour.",
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 100
+    },
+    "eveningTime": {
+      "title": "Vérification du soir",
+      "description": "À partir de cette heure, alerte si les batteries risquent d’être vides avant les heures creuses (HH:MM).",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "examples": ["19:00"]
+    },
+    "offPeakStart": {
+      "title": "Début des heures creuses",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "examples": ["22:30"]
+    },
+    "quietStart": {
+      "title": "Début du silence",
+      "description": "Aucune annonce entre ce début et cette fin.",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "examples": ["22:00"]
+    },
+    "quietEnd": {
+      "title": "Fin du silence",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "examples": ["07:00"]
+    },
+    "announcements": {
+      "title": "Annonces de l’énergie",
+      "description": "Le matin, batteries pleines, et alerte du soir, si Cornelius sait faire des annonces.",
+      "type": "boolean"
+    }
+  }
+}
