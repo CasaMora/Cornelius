@@ -2,7 +2,7 @@ import { test, expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { crc32, deflateSync } from 'node:zlib';
 import type { AmbientDisplay } from '../../shared/addons';
 import type { DisplayCard, StateEvent } from '../../shared/types';
-import { login, origin, screenshots } from './env';
+import { anatole, login, origin, screenshots } from './env';
 
 /** État simulé du miroir : /api/state et le WebSocket servent le même instantané. */
 async function mirrorFixture(page: Page, change: (state: StateEvent['state']) => void) {
@@ -172,7 +172,8 @@ test('le miroir garde son orbe centré et propose uniquement l’activation init
     };
     await expect.poll(async () => (await litPixels()).count).toBeGreaterThan(0);
     // En veille, rien ne part vers OpenAI : l’orbe est grise.
-    await expect.poll(async () => (await litPixels()).chroma).toBeLessThan(45);
+    // Anatole : le personnage holographique est bleu, même en veille.
+    if (!anatole) await expect.poll(async () => (await litPixels()).chroma).toBeLessThan(45);
     await page.screenshot({ path: `${screenshots}/mirror-sleeping.png` });
     await login(admin, url + '/admin');
     await expect(admin.locator('.admin-shell')).toHaveCSS('color-scheme', 'dark');
@@ -568,7 +569,10 @@ test('le miroir reste lisible en portrait comme en paysage, sans défilement ni 
         const ambient = document.querySelector<HTMLElement>('.mirror-ambient')!;
         // Taille des textes visibles : 12 px pour les étiquettes, 14 px pour le reste.
         const labels =
-          '.ambient-heading, .ambient-status, .ambient-time, .card-kicker, .card-source, .mirror-person, .mirror-activity, .mirror-voice-state';
+          '.ambient-heading, .ambient-status, .ambient-time, .card-kicker, .card-source, .mirror-person, .mirror-activity, .mirror-voice-state' +
+          // Anatole : les petites légendes en capitales du HUD (« EXTÉRIEUR », la date), comme
+          // les en-têtes des informations permanentes.
+          ', .anatole-hud-label';
         const tooSmall: string[] = [];
         for (const element of document.querySelectorAll<HTMLElement>('.mirror-page *')) {
           const text = [...element.childNodes].some(
@@ -611,7 +615,8 @@ test('le miroir reste lisible en portrait comme en paysage, sans défilement ni 
       expect(layout.footer.top, where).toBeGreaterThanOrEqual(layout.main.bottom);
       // Les informations permanentes s’arrêtent au-dessus de l’orbe visible.
       const visibleOrb = (layout.orb * 0.63) / 2;
-      expect(layout.ambient.bottom, where).toBeLessThan(layout.center.y - visibleOrb);
+      // Anatole : les informations permanentes sont en bas de l'écran, sous le personnage.
+      if (!anatole) expect(layout.ambient.bottom, where).toBeLessThan(layout.center.y - visibleOrb);
       if (layout.portrait) {
         // Pile verticale : informations, orbe, carte principale puis cartes complémentaires.
         expect(layout.main.top, where).toBeGreaterThan(layout.center.y + visibleOrb);
@@ -632,6 +637,8 @@ test('le miroir reste lisible en portrait comme en paysage, sans défilement ni 
 });
 
 test('la taille de l’orbe choisie dans l’administration s’applique au miroir', async ({ page }) => {
+  // Anatole : le personnage a une taille fixe dans l'affichage Jarvis.
+  test.skip(anatole, 'Anatole : pas d’orbe à agrandir');
   const fixture = await mirrorFixture(page, () => {});
   try {
     await page.setViewportSize({ width: 1920, height: 1080 });

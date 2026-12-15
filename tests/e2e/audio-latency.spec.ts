@@ -1,6 +1,6 @@
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test';
 import type { StateEvent } from '../../shared/types';
-import { screenshots } from './env';
+import { anatole, screenshots } from './env';
 
 test.use({
   permissions: ['microphone'],
@@ -490,7 +490,8 @@ test('une recherche web colore puis libère le bord organique de l’orbe', asyn
     f.publish();
     await expect(page.locator('.orb')).toHaveAttribute('data-web-search', 'active');
     await expect(page.locator('.orb-search-halo')).toHaveCount(0);
-    await expect.poll(redPixels).toBeGreaterThan(idleRedPixels + 60);
+    // Anatole : le bord coloré de l'orbe n'est pas dessiné par l'affichage Jarvis.
+    if (!anatole) await expect.poll(redPixels).toBeGreaterThan(idleRedPixels + 60);
     await page.locator('.orb').screenshot({ path: `${screenshots}/orb-web-search.png` });
 
     f.snapshot.state.webSearchActive = false;
@@ -498,7 +499,8 @@ test('une recherche web colore puis libère le bord organique de l’orbe', asyn
     await expect(page.locator('.orb')).toHaveAttribute('data-web-search', 'active');
     await page.waitForTimeout(1_000);
     await expect(page.locator('.orb')).toHaveAttribute('data-web-search', 'active');
-    await expect.poll(redPixels).toBeGreaterThan(idleRedPixels + 60);
+    // Anatole : le bord coloré de l'orbe n'est pas dessiné par l'affichage Jarvis.
+    if (!anatole) await expect.poll(redPixels).toBeGreaterThan(idleRedPixels + 60);
     await expect(page.locator('.orb')).toHaveAttribute('data-web-search', 'idle');
     await expect.poll(redPixels).toBeLessThan(idleRedPixels + 30);
   } finally {

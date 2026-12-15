@@ -8,6 +8,12 @@ export const origin = `http://127.0.0.1:${port}`;
 /** Captures d’écran produites par les specs, hors dépôt (.local est ignoré par git). */
 export const screenshots = '.local/screenshots';
 /** Mot de passe de l’administration du serveur de test (playwright.config.ts), jamais réel. */
+/**
+ * Version perso « Anatole » : le miroir remplace l'orbe par l'affichage Jarvis (personnage,
+ * HUD), et les informations permanentes vont en bas de l'écran. Les vérifications de l'aspect
+ * de l'orbe et de la place des informations ne s'appliquent pas ; le reste est vérifié.
+ */
+export const anatole = true;
 export const adminPassword = 'admin-browser-test-only-credentials-1234';
 
 /** Ouvre l’administration à l’adresse donnée et passe l’écran de connexion. */

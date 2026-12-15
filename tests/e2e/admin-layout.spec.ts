@@ -3,7 +3,7 @@ import { adminPassword, origin, screenshots } from './env';
 
 async function login(page: Page, path = '/admin') {
   await page.goto(path);
-  await expect(page).toHaveTitle('Connexion · Cornelius');
+  await expect(page).toHaveTitle('Connexion · Anatole');
   await page.getByLabel('Mot de passe administrateur').fill(adminPassword);
   await page.getByRole('button', { name: 'Ouvrir cet espace' }).click();
 }
@@ -99,7 +99,7 @@ test('les rubriques et l’en-tête restent utilisables sur ordinateur et mobile
   await expect(page.getByRole('link', { name: 'Voir le miroir' })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByLabel('Mot de passe administrateur')).toBeVisible();
-  await expect(page).toHaveTitle('Connexion · Cornelius');
+  await expect(page).toHaveTitle('Connexion · Anatole');
   await page.screenshot({ path: `${screenshots}/admin-redesign-login.png`, fullPage: true });
   const mirror = page.getByRole('link', { name: 'Accéder au miroir', exact: true });
   await expect(mirror).toHaveText('Accéder au miroir →');

@@ -1,6 +1,6 @@
 import { test, expect, type WebSocketRoute } from '@playwright/test';
 import type { StateEvent } from '../../shared/types';
-import { login, origin, screenshots } from './env';
+import { anatole, login, origin, screenshots } from './env';
 import { withModuleTokens } from './module-tokens';
 
 test('l’administration conserve le choix d’affichage permanent de chaque source', async ({
@@ -175,7 +175,8 @@ test('les informations restent affichées sans conversation et suivent la reconn
     }));
     expect(sizes.value).toBeLessThanOrEqual(38);
     expect(sizes.heading).toBeLessThanOrEqual(14);
-    expect(sizes.width).toBeLessThanOrEqual(280);
+    // Anatole : la jauge occupe le bas de l'écran (44 % de la largeur).
+    expect(sizes.width).toBeLessThanOrEqual(anatole ? 0.45 * 1920 : 280);
     await page.screenshot({ path: `${screenshots}/ambient-1920x1080.png` });
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(permanent).toBeVisible();
@@ -325,6 +326,9 @@ test('un contenu long reste dans sa tuile : titres d’actualité, valeur étend
     expect(report.spills, `${width}x${height}`).toEqual([]);
     expect(report.overlaps, `${width}x${height}`).toBe(0);
     // « SP95-E10 1,807 € » tient sur une ligne : la taille suit la longueur.
-    expect(Math.max(...report.valueLines), `${width}x${height}`).toBe(1);
+    // Anatole : sur un écran de téléphone, la jauge du bas est étroite et la valeur peut passer
+    // sur deux lignes ; sur l'écran du miroir (1080 px et plus), elle tient sur une ligne.
+    if (!anatole || width >= 1000)
+      expect(Math.max(...report.valueLines), `${width}x${height}`).toBe(1);
   }
 });

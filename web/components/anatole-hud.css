@@ -37,12 +37,13 @@
 }
 .anatole-hud-label {
   color: #5a7fae;
-  font-size: 0.85em;
+  /* Lisible sur un petit écran : jamais sous 12 px. */
+  font-size: max(12px, 0.85em);
   margin-top: 0.4em;
 }
 .anatole-hud-value {
   color: #d8f0ff;
-  font-size: 1.35em;
+  font-size: max(14px, 1.35em);
   text-shadow: 0 0 10px rgba(42, 168, 255, 0.5);
 }
 .anatole-hud-low {
