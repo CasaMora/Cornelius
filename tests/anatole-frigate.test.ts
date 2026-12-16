@@ -32,7 +32,8 @@ function event(
 }
 
 const passages = [
-  event('1797347704.412994-livre1', 'portail', 'person', at(16, 15)),
+  event('1797347704.412994-livre1', 'portail', 'person', at(16, 15), 'Livreur – colis'),
+  event('1797359512.868787-eric01', 'portail', 'person', at(17, 31), 'Eric'),
   event('1797340000.000000-matin1', 'portail', 'person', at(9, 4)),
   event('1797341000.000000-kessou', 'portillon', 'car', at(9, 20), 'Kessou'),
   event('1797300000.000000-hier01', 'portail', 'person', at(20, 0, 14)),
@@ -155,7 +156,19 @@ test('caméras : fenêtre du jour et choix du passage', () => {
     before: new Date(2026, 11, 15).getTime(),
   });
   assert.equal(window(null, NOW).after, NOW - 86_400_000);
-  assert.equal(choose(passages.slice(0, 2), null, NOW)?.id, '1797347704.412994-livre1');
-  assert.equal(choose(passages.slice(0, 2), '10:00', NOW)?.id, '1797340000.000000-matin1');
+  assert.equal(choose([passages[0]!, passages[2]!], null, NOW)?.id, '1797347704.412994-livre1');
+  assert.equal(choose([passages[0]!, passages[2]!], '10:00', NOW)?.id, '1797340000.000000-matin1');
   assert.equal(choose([], null, NOW), null);
+});
+
+test('caméras : « le livreur » = classification Frigate, jamais un membre de la famille', async () => {
+  const f = fixture();
+  // Sans colis mémorisé : Eric est passé après le livreur, mais il est reconnu à son visage.
+  const result = await f.frigate.run(ask({ sujet: 'livreur', jour: 'aujourd_hui' }), signal());
+  assert.equal(f.shown[0]?.id, '1797347704.412994-livre1');
+  assert.doesNotMatch(result.summary, /reconnu/);
+  assert.match(f.shown[0]!.title, /^📦 Portail · 16 h 15$/);
+  // Avec une heure dite, le livreur le plus proche.
+  await f.frigate.run(ask({ sujet: 'livreur', heure: '16:00' }), signal());
+  assert.equal(f.shown[1]?.id, '1797347704.412994-livre1');
 });

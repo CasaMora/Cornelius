@@ -163,7 +163,8 @@ export class AnatoleFrigate {
         return toolResult('empty', 'Aucun passage correspondant n’a été filmé.', {
           result: { found: false },
         });
-      const who = subLabel(event);
+      // « Livreur – colis » est une classification, pas un prénom.
+      const who = /^livreur/i.test(subLabel(event)) ? '' : subLabel(event);
       const place = NAMES[event.camera] ?? event.camera;
       const at = event.start_time * 1000;
       const video = args.video && event.has_clip;
@@ -245,11 +246,21 @@ export class AnatoleFrigate {
       }
       return choose(events, null, now);
     }
+    if (args.sujet === 'livreur') {
+      // Les passages que la classification « livreur » de Frigate a reconnus ; à défaut, les
+      // personnes au portail que Frigate n'a pas reconnues (jamais un membre de la famille,
+      // reconnu à son visage : le 16/12, « le livreur d'hier » montrait Eric allant à sa voiture).
+      const events = await this.events(
+        { ...range, camera: args.camera ?? 'portail', label: 'person' },
+        signal,
+      );
+      const delivery = events.filter((event) => /^livreur/i.test(subLabel(event)));
+      const strangers = events.filter((event) => !subLabel(event));
+      return choose(delivery.length ? delivery : strangers, args.heure, now);
+    }
     const filters: Record<string, string | number> = { ...range };
-    const camera = args.camera ?? (args.sujet === 'livreur' ? 'portail' : null);
-    if (camera) filters.camera = camera;
-    const objet = args.objet ?? (args.sujet === 'livreur' ? 'personne' : null);
-    if (objet) filters.label = LABELS[objet];
+    if (args.camera) filters.camera = args.camera;
+    if (args.objet) filters.label = LABELS[args.objet];
     // Les prénoms appris par Frigate commencent par une majuscule (« Kessou »).
     if (args.qui) {
       const name = args.qui.trim();
