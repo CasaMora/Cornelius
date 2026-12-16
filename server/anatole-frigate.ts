@@ -56,6 +56,8 @@ export interface FrigateShowDeps {
   /** Dernières sonneries (heure, en ms). */
   rings: () => { camera: string; at: number }[];
   now?: () => number;
+  /** Journal d'Anatole : une ligne par recherche (demande, puis passage trouvé ou non). */
+  log?: (event: string, details: Record<string, unknown>) => void;
 }
 
 const LABELS = { personne: 'person', voiture: 'car' } as const;
@@ -159,6 +161,21 @@ export class AnatoleFrigate {
     if (!this.validArgs(args)) return fail('Demande de caméra invalide.', 'invalid_params');
     try {
       const event = await this.find(args, signal);
+      const demande = {
+        sujet: args.sujet,
+        camera: args.camera,
+        objet: args.objet,
+        qui: args.qui,
+        heure: args.heure,
+        jour: args.jour,
+        video: args.video,
+      };
+      this.deps.log?.('Caméras : recherche d’un passage', {
+        ...demande,
+        trouve: event
+          ? `${event.camera} ${clock(event.start_time * 1000)}${subLabel(event) ? ` (${subLabel(event)})` : ''}`
+          : 'aucun',
+      });
       if (!event)
         return toolResult('empty', 'Aucun passage correspondant n’a été filmé.', {
           result: { found: false },

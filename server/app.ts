@@ -502,6 +502,7 @@ export async function createApp(
         show: (event) => anatoleAnnounce.show(event),
         parcels: () => anatoleAnnounce.parcels(),
         rings: () => anatoleAnnounce.rings(),
+        log: (event, details) => logs.write('info', 'local', event, details),
       })
     : null;
   // Les outils de la maison : Home Assistant, et les caméras quand Frigate est configuré.

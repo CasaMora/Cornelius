@@ -172,3 +172,22 @@ test('caméras : « le livreur » = classification Frigate, jamais un membre de 
   await f.frigate.run(ask({ sujet: 'livreur', heure: '16:00' }), signal());
   assert.equal(f.shown[1]?.id, '1797347704.412994-livre1');
 });
+
+test('caméras : une ligne au journal par recherche, sans image', async () => {
+  const lines: Record<string, unknown>[] = [];
+  const frigate = new AnatoleFrigate({
+    url: 'http://frigate',
+    cameras: ['portail'],
+    now: () => NOW,
+    fetchJson: async () => passages.filter((item) => item.camera === 'portail'),
+    show: () => {},
+    parcels: () => [],
+    rings: () => [],
+    log: (_event, details) => lines.push(details),
+  });
+  await frigate.run(ask({ sujet: 'livreur', heure: '16:30' }), signal());
+  assert.equal(lines[0]?.sujet, 'livreur');
+  assert.equal(lines[0]?.heure, '16:30');
+  assert.equal(lines[0]?.trouve, 'portail 16 h 15 (Livreur – colis)');
+  assert.ok(!/jpg|gif|mp4/.test(JSON.stringify(lines)));
+});
