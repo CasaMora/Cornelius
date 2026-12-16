@@ -84,6 +84,48 @@ const PARTICLES = Array.from({ length: 90 }, () => ({
   z: R(),
 }));
 
+/** Image en direct (sonnette) ou passage enregistré par Frigate. */
+interface Visitor {
+  title: string;
+  until: number;
+  kind?: 'live' | 'event';
+  video?: boolean;
+}
+
+/**
+ * Passage Frigate : la photo du moment le plus net, puis l'animation du passage en boucle ; ou
+ * la vidéo complète, sans le son. Servis par le serveur seulement pendant l'affichage.
+ */
+function Passage({ video, until }: { video: boolean; until: number }) {
+  const [animated, setAnimated] = useState(false);
+  useEffect(() => {
+    if (video) return;
+    const timer = setTimeout(() => setAnimated(true), 3500);
+    return () => clearTimeout(timer);
+  }, [video]);
+  if (video)
+    return (
+      <video
+        src={`/api/anatole/passage/video.mp4?i=${until}`}
+        poster={`/api/anatole/passage/photo.jpg?i=${until}`}
+        autoPlay
+        muted
+        playsInline
+        loop
+      />
+    );
+  return (
+    <img
+      src={
+        animated
+          ? `/api/anatole/passage/animation.gif?i=${until}`
+          : `/api/anatole/passage/photo.jpg?i=${until}`
+      }
+      alt=""
+    />
+  );
+}
+
 export const AnatoleRabbit = memo(function AnatoleRabbit({
   phase,
   activity = null,
@@ -99,7 +141,8 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
   // Annonces envoyées par Home Assistant (version perso) : l'orbe parle pendant l'annonce.
   const [announce, setAnnounce] = useState({ speaking: false, text: '' });
   // Visiteur (sonnette) : caméra en direct affichée à côté de l'orbe pendant quelques secondes.
-  const [visitor, setVisitor] = useState<{ title: string; until: number } | null>(null);
+  // Ou passage enregistré par Frigate (« montre-moi le livreur ») : photo, animation ou vidéo.
+  const [visitor, setVisitor] = useState<Visitor | null>(null);
   const [frame, setFrame] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -110,7 +153,7 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
           const value = (await response.json()) as {
             speaking: boolean;
             text: string;
-            visitor?: { title: string; until: number } | null;
+            visitor?: Visitor | null;
           };
           const next = { speaking: value.speaking, text: value.text };
           setAnnounce((previous) =>
@@ -131,9 +174,10 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       clearInterval(timer);
     };
   }, []);
-  // Rafraîchit l'image du visiteur chaque seconde tant qu'elle est affichée.
+  // Rafraîchit l'image du visiteur chaque seconde tant qu'elle est affichée (direct seulement :
+  // un passage enregistré montre sa photo puis son animation).
   useEffect(() => {
-    if (!visitor) return;
+    if (!visitor || visitor.kind === 'event') return;
     const timer = setInterval(() => setFrame((n) => n + 1), 1000);
     return () => clearInterval(timer);
   }, [visitor]);
@@ -444,9 +488,15 @@ export const AnatoleRabbit = memo(function AnatoleRabbit({
       {announce.speaking && <div className="anatole-subtitle">{announce.text}</div>}
       {visitor &&
         createPortal(
-          <div className="anatole-visitor">
-            <div className="anatole-visitor-title">{visitor.title || 'Quelqu’un sonne'}</div>
-            <img src={`/api/anatole/visiteur.jpg?i=${visitor.until}-${frame}`} alt="" />
+          <div className="anatole-visitor" data-kind={visitor.kind ?? 'live'}>
+            <div className="anatole-visitor-title">
+              {visitor.title || (visitor.kind === 'event' ? 'Passage' : 'Quelqu’un sonne')}
+            </div>
+            {visitor.kind === 'event' ? (
+              <Passage key={visitor.until} video={visitor.video === true} until={visitor.until} />
+            ) : (
+              <img src={`/api/anatole/visiteur.jpg?i=${visitor.until}-${frame}`} alt="" />
+            )}
           </div>,
           document.body,
         )}

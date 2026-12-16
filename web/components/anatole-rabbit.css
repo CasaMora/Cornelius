@@ -94,6 +94,26 @@
   border-radius: 12px;
   background: #02040b;
 }
+.anatole-visitor video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #02040b;
+}
+/* Passage enregistré (« montre-moi le livreur ») : plus grand, au milieu de l'écran portrait. */
+.anatole-visitor[data-kind='event'] {
+  width: min(92vw, 1100px);
+}
+.anatole-visitor[data-kind='event'] img {
+  object-fit: contain;
+}
+@media (orientation: landscape) {
+  .anatole-visitor[data-kind='event'] {
+    width: min(60vw, 1100px);
+  }
+}
 .anatole-visitor-title {
   margin: 0.2vh 0.4vh 1vh;
   font-family: 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace;

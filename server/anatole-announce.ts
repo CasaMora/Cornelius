@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import mqtt from 'mqtt';
+import { FRIGATE_EVENT_ID, type ShownEvent } from './anatole-frigate.js';
 
 export const ANNOUNCE_TOPIC = 'anatole/annonce';
 const MAX_LENGTH = 300;
@@ -47,9 +48,12 @@ interface AnnounceState {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface Visitor {
-  camera: string;
+  /** Caméra de Home Assistant en direct (sonnette), ou null pour un passage Frigate. */
+  camera: string | null;
   title: string;
   seconds: number;
+  /** Passage enregistré par Frigate (photo, animation, vidéo), à la place du direct. */
+  event: { id: string; video: boolean } | null;
 }
 
 const VISITOR_DEFAULT_S = 45;
@@ -69,18 +73,29 @@ export function parseAnnouncement(
         camera?: unknown;
         titre?: unknown;
         duree?: unknown;
+        evenement?: unknown;
       };
       text = typeof value.message === 'string' ? value.message.trim() : '';
       if (typeof value.source === 'string' && value.source.trim())
         source = value.source.trim().slice(0, 40);
-      if (typeof value.camera === 'string' && /^camera\.[a-z0-9_]{1,80}$/.test(value.camera)) {
+      const camera =
+        typeof value.camera === 'string' && /^camera\.[a-z0-9_]{1,80}$/.test(value.camera)
+          ? value.camera
+          : null;
+      // Passage Frigate (colis) : sa photo et son animation, plutôt que le direct.
+      const event =
+        typeof value.evenement === 'string' && FRIGATE_EVENT_ID.test(value.evenement)
+          ? { id: value.evenement, video: false }
+          : null;
+      if (camera || event) {
         const asked = Number(value.duree);
         visitor = {
-          camera: value.camera,
+          camera: event ? null : camera,
           title: typeof value.titre === 'string' ? value.titre.trim().slice(0, 60) : '',
           seconds: Number.isFinite(asked)
             ? Math.min(VISITOR_MAX_S, Math.max(10, Math.round(asked)))
             : VISITOR_DEFAULT_S,
+          event,
         };
       }
     } catch {
@@ -91,14 +106,28 @@ export function parseAnnouncement(
   return { text: text.slice(0, MAX_LENGTH), source, visitor };
 }
 
-export function registerAnatoleAnnounce(
-  app: FastifyInstance,
-  deps: AnnounceDeps,
-): { enqueue(raw: string): void } {
+export interface AnatoleAnnounce {
+  enqueue(raw: string): void;
+  /** Montre un passage Frigate sur le miroir, sans rien dire (outil cameras__montrer). */
+  show(event: ShownEvent): void;
+  /** Dernières sonneries affichées (caméra de Home Assistant, heure). */
+  rings(): { camera: string; at: number }[];
+  /** Derniers colis signalés (identifiant Frigate, heure). */
+  parcels(): { id: string; at: number }[];
+}
+
+export function registerAnatoleAnnounce(app: FastifyInstance, deps: AnnounceDeps): AnatoleAnnounce {
   const state: AnnounceState = { speaking: false, text: '', source: '' };
   // Caméra à montrer sur le miroir (sonnette) et fin de la fenêtre d'affichage.
   let visitor: (Visitor & { until: number }) | null = null;
   const visitorActive = () => (visitor && visitor.until > Date.now() ? visitor : null);
+  // Dernières sonneries et derniers colis, pour « montre-moi qui a sonné » ou « le livreur ».
+  const ringLog: { camera: string; at: number }[] = [];
+  const parcelLog: { id: string; at: number }[] = [];
+  const remember = <T>(log: T[], item: T) => {
+    log.push(item);
+    if (log.length > 10) log.shift();
+  };
   const queue: Array<{ text: string; source: string }> = [];
   let running = false;
 
@@ -191,8 +220,12 @@ export function registerAnatoleAnnounce(
     if (!item) return;
     if (item.visitor) {
       visitor = { ...item.visitor, until: Date.now() + item.visitor.seconds * 1000 };
+      if (item.visitor.camera && item.source !== 'colis')
+        remember(ringLog, { camera: item.visitor.camera, at: Date.now() });
+      if (item.visitor.event) remember(parcelLog, { id: item.visitor.event.id, at: Date.now() });
       deps.log('info', 'Visiteur affiché sur le miroir', {
         camera: item.visitor.camera,
+        event: item.visitor.event?.id ?? null,
         seconds: item.visitor.seconds,
       });
     }
@@ -233,15 +266,55 @@ export function registerAnatoleAnnounce(
       speaking: state.speaking,
       text: state.speaking ? state.text : '',
       source: state.speaking ? state.source : '',
-      visitor: shown ? { title: shown.title, until: shown.until } : null,
+      visitor: shown
+        ? {
+            title: shown.title,
+            until: shown.until,
+            kind: shown.event ? 'event' : 'live',
+            video: shown.event?.video ?? false,
+          }
+        : null,
     };
+  });
+
+  // Photo, animation et vidéo du passage Frigate affiché, et seulement de celui-là.
+  const frigateUrl = (process.env.ANATOLE_FRIGATE_URL ?? '').replace(/\/+$/, '');
+  const media: Record<string, { path: string; type: string }> = {
+    'photo.jpg': { path: 'snapshot.jpg?crop=0&bbox=0&h=720', type: 'image/jpeg' },
+    'animation.gif': { path: 'preview.gif', type: 'image/gif' },
+    'video.mp4': { path: 'clip.mp4', type: 'video/mp4' },
+  };
+  app.get<{ Params: { file: string } }>('/api/anatole/passage/:file', async (request, reply) => {
+    const shown = visitorActive();
+    const file = media[request.params.file];
+    if (!shown?.event || !file || !frigateUrl)
+      return reply.code(404).send({ error: 'Aucun passage à afficher.' });
+    if (file.type === 'video/mp4' && !shown.event.video)
+      return reply.code(404).send({ error: 'Vidéo non demandée.' });
+    try {
+      const range = request.headers.range;
+      const response = await fetch(`${frigateUrl}/api/events/${shown.event.id}/${file.path}`, {
+        headers: range ? { Range: range } : {},
+        signal: AbortSignal.timeout(file.type === 'video/mp4' ? 60_000 : 10_000),
+      });
+      if (!response.ok && response.status !== 206)
+        return reply.code(502).send({ error: 'Passage indisponible.' });
+      reply.code(response.status);
+      reply.header('Cache-Control', 'no-store');
+      for (const name of ['content-range', 'accept-ranges', 'content-length'])
+        if (response.headers.get(name)) reply.header(name, response.headers.get(name)!);
+      reply.type(response.headers.get('content-type') ?? file.type);
+      return reply.send(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      return reply.code(502).send({ error: 'Passage indisponible.' });
+    }
   });
 
   // Image en direct de la caméra du visiteur, seulement pendant la fenêtre d'affichage.
   app.get('/api/anatole/visiteur.jpg', async (_request, reply) => {
     const shown = visitorActive();
     const ha = deps.homeAssistant();
-    if (!shown || !ha.enabled || !ha.url || !ha.token)
+    if (!shown?.camera || !ha.enabled || !ha.url || !ha.token)
       return reply.code(404).send({ error: 'Aucun visiteur à afficher.' });
     try {
       const response = await fetch(
@@ -257,6 +330,25 @@ export function registerAnatoleAnnounce(
     }
   });
 
+  function show(event: ShownEvent) {
+    visitor = {
+      camera: null,
+      title: event.title.slice(0, 60),
+      seconds: event.seconds,
+      event: { id: event.id, video: event.video },
+      until: Date.now() + event.seconds * 1000,
+    };
+    deps.log('info', 'Passage Frigate affiché sur le miroir', {
+      camera: event.camera,
+      video: event.video,
+    });
+  }
+
   // Autres sources d'annonces d'Anatole (énergie) : même file, mêmes règles.
-  return { enqueue };
+  return {
+    enqueue,
+    show,
+    rings: () => [...ringLog],
+    parcels: () => [...parcelLog],
+  };
 }

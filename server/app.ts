@@ -101,6 +101,7 @@ import { MAIL_PASSWORD_SECRET } from '../shared/mail.js';
 import { HomeAssistant } from './home-assistant.js';
 import { HomeAssistantRepository } from './home-assistant-store.js';
 import { registerHomeAssistant } from './home-assistant-api.js';
+import { AnatoleFrigate } from './anatole-frigate.js';
 import { registerAnatoleAnnounce } from './anatole-announce.js';
 import { startEnergieAnnouncements } from './anatole-energie.js';
 import type { EnergieConfig, EnergieData } from '../addons/energie/index.js';
@@ -479,6 +480,46 @@ export async function createApp(
     creator: () => openaiImageCreator,
     blocked: () => preferences.getOpenAIBlocked(),
   });
+  // Version perso « Anatole » : « montre-moi le livreur » (passages Frigate sur le miroir).
+  const frigateUrl = (process.env.ANATOLE_FRIGATE_URL ?? '').replace(/\/+$/, '');
+  const anatoleFrigate = frigateUrl
+    ? new AnatoleFrigate({
+        url: frigateUrl,
+        cameras: (
+          process.env.ANATOLE_FRIGATE_CAMERAS ?? 'portail,portillon,parking,piscine,terrasse'
+        )
+          .split(',')
+          .map((name) => name.trim())
+          .filter((name) => /^[a-z0-9_]{1,40}$/.test(name)),
+        fetchJson: async (url, signal) => {
+          const response = await fetch(url, {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
+          });
+          if (!response.ok) throw new Error(`Frigate ${response.status}`);
+          return response.json();
+        },
+        // anatoleAnnounce est créé plus bas ; l'outil n'est appelé qu'une fois tout en place.
+        show: (event) => anatoleAnnounce.show(event),
+        parcels: () => anatoleAnnounce.parcels(),
+        rings: () => anatoleAnnounce.rings(),
+      })
+    : null;
+  // Les outils de la maison : Home Assistant, et les caméras quand Frigate est configuré.
+  const homeTools: Pick<HomeAssistant, 'tools' | 'handles' | 'run'> = anatoleFrigate
+    ? {
+        tools: (recognized?: boolean) => [
+          ...homeAssistant.tools(recognized),
+          ...anatoleFrigate.tools(recognized),
+        ],
+        // Le prédicat de type de HomeAssistant.handles ne couvre pas l'outil des caméras.
+        handles: ((name: string) =>
+          homeAssistant.handles(name) || anatoleFrigate.handles(name)) as HomeAssistant['handles'],
+        run: (args, signal, name, recognized) =>
+          name && anatoleFrigate.handles(name)
+            ? anatoleFrigate.run(args, signal, recognized)
+            : homeAssistant.run(args, signal, name, recognized),
+      }
+    : homeAssistant;
   const live = new LiveTransport(
     voiceGateway(),
     () => preferences.getOpenAIBlocked(),
@@ -486,7 +527,7 @@ export async function createApp(
     {
       addons: addonRuntime,
       actions: actionExecutor,
-      homeAssistant,
+      homeAssistant: homeTools,
       agents,
       imageGeneration,
       mail: mailer,
